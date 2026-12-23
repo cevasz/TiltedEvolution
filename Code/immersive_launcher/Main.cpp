@@ -41,8 +41,16 @@ static void PreloadSystemDlls()
         loadSystemDll(dll);
 }
 
+// Wine 11 can't unwind through the manually mapped game code, so the legacy thread-naming exception would end the process.
+// Debuggers still see it, they get first-chance exceptions before vectored handlers.
+static LONG CALLBACK IgnoreThreadNameException(PEXCEPTION_POINTERS apInfo)
+{
+    return apInfo->ExceptionRecord->ExceptionCode == 0x406D1388 ? EXCEPTION_CONTINUE_EXECUTION : EXCEPTION_CONTINUE_SEARCH;
+}
+
 int main(int argc, char** argv)
 {
+    AddVectoredExceptionHandler(1, IgnoreThreadNameException);
     Base::SetCurrentThreadName("MainLauncherThread");
 
     // memory block for Script Extender reserved as early as we can
