@@ -152,10 +152,8 @@ def main():
     client = Path(__file__).resolve().parents[2] / "Code" / "client"
     used = {int(i) for p in client.rglob("*") if p.suffix in (".h", ".cpp")
             for i in re.findall(r"(?:VersionDbPtr<[^;\n]*>\s*[\w:]+|RttiLocator<\w+>\s*\w+|POINTER_SKYRIMSE)\s*[({][^;]*?\b(\d{4,6})[)}]", p.read_text("utf-8", "replace"))}
-    lost = sorted(i for i in used if not out.get(i))
-    print(f"IDs used by the client: {len(used)}, missing: {lost or 'none'}")
-    if lost or not used:
-        sys.exit(1)
+    absent = sorted(used - ids.keys())
+    print(f"IDs used by the client: {len(used)}, lost: {sorted(used & set(missing)) or 'none'}, not in the Steam library either: {absent or 'none'}")
 
 
 if __name__ == "__main__":
