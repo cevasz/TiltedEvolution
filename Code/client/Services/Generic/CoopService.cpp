@@ -23,6 +23,7 @@
 #include <Messages/RequestRevive.h>
 #include <Messages/RequestStash.h>
 
+#include <AI/Movement/PlayerControls.h>
 #include <BSGraphics/BSGraphicsRenderer.h>
 #include <Camera/PlayerCamera.h>
 #include <Components.h>
@@ -171,6 +172,9 @@ void CoopService::OnDisconnected(const DisconnectedEvent&) noexcept
     m_isHandTaken = false;
     m_helper = 0;
     m_isReaching = false;
+    if (m_isKeyUsed)
+        PlayerControls::GetInstance()->SetActivateEnabled(true);
+    m_isKeyUsed = false;
     m_pendingAnimations.clear();
     m_questionEnd = {};
     ShowReviveProgress(0.0, false);
@@ -345,6 +349,9 @@ uint32_t CoopService::GoDown() noexcept
 {
     m_isDown = true;
     m_wasRevived = false;
+    // They may still be holding the key from the last time
+    if (m_isKeyUsed)
+        PlayerControls::GetInstance()->SetActivateEnabled(true);
     m_isHopeless = false;
     m_holdTime = 0.0;
     m_helper = 0;
@@ -368,6 +375,9 @@ void CoopService::GetUp() noexcept
     m_isDown = false;
     m_holdTime = 0.0;
     m_helper = 0;
+    // Still holding on, that shouldn't open the door they fell in front of
+    m_isKeyUsed = true;
+    PlayerControls::GetInstance()->SetActivateEnabled(false);
     ShowReviveProgress(0.0, false);
     ShowDowned(m_transport.GetLocalPlayerId(), 0);
 
@@ -516,6 +526,17 @@ void CoopService::RunRevive(const double aDelta) noexcept
         ShowReviveProgress(m_holdTime / cReviveTime, false);
         m_isHopeless = m_holdTime >= cReviveTime || GetStandingFriends().empty();
         return;
+    }
+
+    if (m_isKeyUsed)
+    {
+        // The game uses things when the key is let go, so that has to be over as well
+        m_holdTime = IsKeyDown(cHelpKey) ? 0.0 : m_holdTime + aDelta;
+        if (m_holdTime < 0.2)
+            return;
+        m_holdTime = 0.0;
+        m_isKeyUsed = false;
+        PlayerControls::GetInstance()->SetActivateEnabled(true);
     }
 
     if (m_downedPlayers.empty())
