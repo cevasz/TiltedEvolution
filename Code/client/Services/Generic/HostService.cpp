@@ -16,18 +16,30 @@ bool IsServerPortTaken() noexcept
         return false;
 
     bool isTaken = false;
-    const SOCKET cSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    // The server listens on IPv4 and IPv6 at once, only a socket that does the same notices it. These have no names in
+    // the first version of Winsock, which the precompiled header comes with.
+    constexpr int cAfInet6 = 23;
+    constexpr int cIpProtoIpv6 = 41;
+    constexpr int cIpv6Only = 27;
+    constexpr int cExclusiveAddressUse = ~SO_REUSEADDR;
+    struct Address
+    {
+        uint16_t Family;
+        uint16_t Port;
+        uint32_t Rest[6];
+    };
+    static_assert(sizeof(Address) == 28);
+
+    const SOCKET cSocket = socket(cAfInet6, SOCK_DGRAM, IPPROTO_UDP);
     if (cSocket != INVALID_SOCKET)
     {
-        // SO_EXCLUSIVEADDRUSE, which only the second version of Winsock has a name for
-        constexpr int cExclusiveAddressUse = ~SO_REUSEADDR;
-        const BOOL cExclusive = TRUE;
-        setsockopt(cSocket, SOL_SOCKET, cExclusiveAddressUse, reinterpret_cast<const char*>(&cExclusive), sizeof(cExclusive));
+        const int cNo = 0;
+        const int cYes = 1;
+        setsockopt(cSocket, cIpProtoIpv6, cIpv6Only, reinterpret_cast<const char*>(&cNo), sizeof(cNo));
+        setsockopt(cSocket, SOL_SOCKET, cExclusiveAddressUse, reinterpret_cast<const char*>(&cYes), sizeof(cYes));
 
-        sockaddr_in address{};
-        address.sin_family = AF_INET;
-        address.sin_port = htons(10578);
-        if (bind(cSocket, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0)
+        const Address cAddress{cAfInet6, htons(10578)};
+        if (bind(cSocket, reinterpret_cast<const sockaddr*>(&cAddress), sizeof(cAddress)) != 0)
             isTaken = WSAGetLastError() == WSAEADDRINUSE || WSAGetLastError() == WSAEACCES;
         closesocket(cSocket);
     }
