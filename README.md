@@ -29,6 +29,9 @@ Have some experience in C++, and want to help advance the project faster? Contri
 - Create pull requests to the "dev" branch, not to master.
 - Try to keep your code clean, following the code guidelines.
 
+## Co-op fork
+This fork is made for two friends who share one game. Its design and settings are in [COOP.md](./COOP.md) (Spanish).
+
 ## Main project source tree
 
 * [**client/**](./Code/client): Skyrim SE client: engine hooks, reverse-engineered game types and the sync logic.

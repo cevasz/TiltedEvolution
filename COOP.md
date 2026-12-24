@@ -1,0 +1,78 @@
+# Skyrim cooperativo: plan de diseño
+
+Este fork parte de Skyrim Together Reborn y busca que dos amigos vivan **una misma partida**, no un servidor con
+desconocidos. La referencia es el *Seamless Co-op* de Dark Souls: entrar es inmediato, caer no expulsa a nadie y cada
+uno se lleva su recompensa.
+
+## Principios
+
+1. **Nada de consola ni direcciones.** Un código corto por persona; quien pueda abrir la partida, la abre.
+2. **El mundo lo explica el juego.** El mod habla poco, una sola vez y cuando viene al caso.
+3. **Lo compartido se elige.** El botín es de cada uno; ceder algo es un gesto deliberado: el baúl.
+4. **Caer es un problema del grupo.** Hay tiempo para rescatar al amigo; morir cuesta, pero se puede remediar.
+5. **La interfaz pesa poco.** Se dibuja en la CPU: nada de animaciones sin fin, desenfoques ni zonas grandes que cambien.
+
+## Sistemas
+
+### Llegada: la carreta de Helgen
+- Cada uno escribe el código del otro. Se encuentran en el servidor que ambos alcancen y el viaje empieza solo.
+- Los dos van en la misma carreta, con una bolsa en la cabeza hasta que eligen aspecto y nombre.
+- Los subtítulos hablan en plural (español e inglés). Las voces son las originales, en singular.
+- Durante la introducción solo se sincronizan los jugadores: la escena la dirige cada juego.
+
+### Botín propio (`Gameplay:bPersonalLoot`, activado)
+- Cofres, cadáveres y objetos recogibles dan a cada jugador lo suyo.
+- Lo que alguien tira al suelo lo ve cada uno por separado: para ceder objetos está el baúl.
+
+### Baúl compartido
+- Se abre con F2. Guarda hasta 300 montones, con mejoras y encantamientos, y muestra quién dejó cada cosa.
+- Vive en el servidor (`campaign.dat`) y sobrevive entre sesiones. Los objetos se guardan por el nombre de su mod, así
+  que cambiar el orden de carga no los corrompe.
+- Se escribe en un archivo aparte y se sustituye de golpe. Si está dañado se aparta como `.damaged`, no se borra.
+
+### Caer y levantar (`Gameplay:uReviveSeconds`, 25)
+- Con un amigo en pie en el grupo, quien cae resiste esos segundos.
+- El amigo se acerca y mantiene E durante 3 segundos. El caído vuelve con el 40 % de la vida y 5 segundos de tregua.
+- Si nadie queda en pie no hay espera inútil.
+
+### Oro perdido (`Gameplay:fGoldLossFactor`, 0.1)
+- Al morir se queda el 10 % del oro donde se cayó. El mod señala el camino cuando se está en la misma zona.
+- Morir otra vez antes de recogerlo lo pierde para siempre.
+
+### Enemigos (`Gameplay:uEnemyToughness`, 60; `Gameplay:uEnemyDamage`, 15)
+- Por cada amigo **cercano y en pie**, los enemigos aguantan un 60 % más y pegan un 15 % más.
+- Dos personas hacen el doble de daño: un 60 % más de aguante deja el combate algo más corto que en solitario, pero
+  lejos de trivial. Si os separáis, cada uno pelea con enemigos normales.
+- La dificultad por defecto es Adepto, la del juego.
+
+### Introducción del mod
+Cinco avisos, cada uno una sola vez: viajar juntos, botín propio y enemigos (al terminar Helgen), y el rescate y el oro
+perdido la primera vez que ocurren.
+
+## Interfaz
+
+| Uso | Color |
+|---|---|
+| Fondo, pizarra | `#14171a` |
+| Bordes, hierro | `#3b4147` |
+| Texto, hueso | `#e6e0d0` |
+| Texto secundario, ceniza | `#a4a9ab` |
+| Selección, latón | `#c2a35c` |
+| Amigos y encantamientos, escarcha | `#8fc3d6` |
+| Peligro, sangre | `#a3352c` |
+
+Futura condensada, como el juego. F2 abre un panel lateral a la manera del inventario; las ventanas aparecen a su lado.
+El motivo propio son dos constelaciones, una por viajero: la del amigo está apagada hasta que llega.
+
+## Compatibilidad
+
+- Windows (Steam y Epic, 1.7.104) y Linux con Proton. La tabla de direcciones de Epic se genera con
+  `Tools/Scripts/epic_addrlib.py`.
+- Todos necesitan la misma compilación del mod.
+
+## Pendiente
+
+- Reanimar con mando.
+- Más de un amigo en la carreta.
+- Compartir los objetos que se tiran al suelo.
+- Conservar el nombre propio de un objeto que pasa por el baúl.
