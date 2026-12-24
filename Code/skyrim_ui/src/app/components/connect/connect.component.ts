@@ -102,6 +102,8 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
   public ngAfterViewInit(): void {
     setTimeout(() => {
       this.inputRef.nativeElement.focus();
+      // The last code is there already, typing another one replaces it
+      this.inputRef.nativeElement.select();
     }, 100);
   }
 

@@ -72,7 +72,7 @@ bool OverlayClient::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefR
                 });
         }
         else if (eventName == "startJourney")
-            World::Get().GetRunner().Queue([]() { World::Get().GetIntroService().StartJourney(); });
+            World::Get().GetRunner().Queue([]() { World::Get().GetIntroService().StartJourney(false); });
         else if (eventName == "uiReady")
             World::Get().GetOverlayService().SetReady();
         else if (eventName == "deactivate")

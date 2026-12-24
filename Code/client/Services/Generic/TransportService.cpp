@@ -167,7 +167,7 @@ void TransportService::OnConsume(const void* apData, uint32_t aSize)
         {
             // Not leaving for the other server anymore
             m_world.GetSessionService().Stop();
-            m_world.GetRunner().Queue([this]() { m_world.GetIntroService().StartJourney(); });
+            m_world.GetRunner().Queue([this]() { m_world.GetIntroService().StartJourney(true); });
         }
         return;
     }

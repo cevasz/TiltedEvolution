@@ -137,13 +137,14 @@ IntroService::IntroService(World& aWorld, entt::dispatcher& aDispatcher, Transpo
     m_connectedConnection = aDispatcher.sink<ConnectedEvent>().connect<&IntroService::OnConnected>(this);
 }
 
-void IntroService::StartJourney() noexcept
+void IntroService::StartJourney(const bool aWithFriend) noexcept
 {
     // Both the player and an arriving friend can ask for this
     if (!m_transport.IsInLobby())
         return;
 
     m_onJourney = true;
+    m_withFriend = aWithFriend;
     m_joinPending = true;
     m_joinTimer = 0.0;
     m_hasBag = false;
@@ -231,7 +232,7 @@ void IntroService::RemoveBag() noexcept
 
 const char* IntroService::AddressBoth(const Actor* apSpeaker, const char* apSubtitle) noexcept
 {
-    if (!m_running || m_passengerId == 0 || !apSpeaker || !apSubtitle)
+    if (!m_running || (!m_withFriend && m_passengerId == 0) || !apSpeaker || !apSubtitle)
         return apSubtitle;
 
     for (const Line& cLine : cLines)

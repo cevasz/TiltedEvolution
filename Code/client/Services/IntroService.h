@@ -26,7 +26,7 @@ struct IntroService
     [[nodiscard]] bool IsEditingCharacter() const noexcept { return m_editorOpen; }
 
     // Leaves the main menu for a new game, and joins the server again once on the cart
-    void StartJourney() noexcept;
+    void StartJourney(bool aWithFriend) noexcept;
 
     // Starts the new game. The world loads during this call and queues tasks, so it can't be a task itself
     void RunMainMenuUpdates() noexcept;
@@ -55,6 +55,7 @@ private:
     bool m_editorOpen = false;
     bool m_hasBag = false;
     bool m_onJourney = false;
+    bool m_withFriend = false;
     bool m_startPending = false;
     bool m_joinPending = false;
     double m_joinTimer = 0.0;

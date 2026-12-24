@@ -618,7 +618,8 @@ void GameServer::OnDisconnection(const ConnectionId_t aConnectionId, EDisconnect
         notify.Username = pPlayer->GetUsername();
         SendToPlayers(notify);
 
-        entt::entity playerCharacter = pPlayer->GetCharacter().value_or(static_cast<entt::entity>(0));
+        // Someone who leaves from the lobby has none, and 0 is a valid entity: the first character of the session
+        const entt::entity playerCharacter = pPlayer->GetCharacter().value_or(static_cast<entt::entity>(entt::null));
 
         // Cleanup all entities that we own
         auto ownerView = m_pWorld->view<OwnerComponent>();
