@@ -95,6 +95,7 @@ private:
     GameId m_graveWorldSpace{};
     glm::vec3 m_gravePosition{};
     bool m_isRecovering = false;
+    std::chrono::steady_clock::time_point m_graveOpenTime{};
     double m_graveTimer = 0.0;
     int32_t m_shownDistance = -2;
     int32_t m_shownAngle = 0;

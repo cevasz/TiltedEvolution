@@ -57,7 +57,6 @@ private:
     bool m_running = false;
     bool m_editorOpen = false;
     bool m_hasBag = false;
-    bool m_onJourney = false;
     bool m_withFriend = false;
     bool m_startPending = false;
     bool m_joinPending = false;

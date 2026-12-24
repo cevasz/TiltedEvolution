@@ -100,27 +100,31 @@ void PartyService::OnUpdate(const UpdateEvent& acEvent) noexcept
 
 void PartyService::OnPartyCreate(const PacketEvent<PartyCreateRequest>& acPacket) noexcept
 {
-    Player* const player = acPacket.pPlayer;
-    auto& inviterPartyComponent = player->GetParty();
-
     spdlog::debug("[PartyService]: Received request to create party");
+
+    CreateParty(acPacket.pPlayer);
+}
+
+void PartyService::CreateParty(Player* apPlayer) noexcept
+{
+    auto& inviterPartyComponent = apPlayer->GetParty();
 
     if (!inviterPartyComponent.JoinedPartyId) // Ensure not in party
     {
         uint32_t partyId = m_nextId++;
         Party& party = m_parties[partyId];
-        party.Members.push_back(player);
-        party.LeaderPlayerId = player->GetId();
+        party.Members.push_back(apPlayer);
+        party.LeaderPlayerId = apPlayer->GetId();
         inviterPartyComponent.JoinedPartyId = partyId;
 
-        spdlog::debug("[PartyService]: Created party for {}", player->GetId());
-        SendPartyJoinedEvent(party, player);
+        spdlog::debug("[PartyService]: Created party for {}", apPlayer->GetId());
+        SendPartyJoinedEvent(party, apPlayer);
 
         if (m_parties.size() == 1 && GameServer::Get()->AllowsAutoPartyJoin())
         {
             for (Player* otherPlayer : m_world.GetPlayerManager())
             {
-                if (otherPlayer->GetId() != player->GetId())
+                if (otherPlayer->GetId() != apPlayer->GetId())
                 {
                     party.Members.push_back(otherPlayer);
                     otherPlayer->GetParty().JoinedPartyId = partyId;
@@ -212,7 +216,11 @@ void PartyService::OnPlayerJoin(const PlayerJoinEvent& acEvent) noexcept
 
     GameServer::Get()->SendToPlayers(notify, acEvent.pPlayer);
 
-    if (m_parties.size() == 1 && GameServer::Get()->AllowsAutoPartyJoin())
+    if (m_parties.empty() && GameServer::Get()->AllowsAutoPartyJoin())
+    {
+        CreateParty(acEvent.pPlayer);
+    }
+    else if (m_parties.size() == 1 && GameServer::Get()->AllowsAutoPartyJoin())
     {
         for (Player* player : m_world.GetPlayerManager())
         {

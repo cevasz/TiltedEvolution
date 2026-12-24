@@ -3,7 +3,6 @@
 #include <Services/IntroService.h>
 
 #include <Services/InputService.h>
-#include <Services/PartyService.h>
 #include <Services/TransportService.h>
 
 #include <Events/ConnectedEvent.h>
@@ -174,7 +173,6 @@ void IntroService::StartJourney(const bool aWithFriend) noexcept
     if (!m_transport.IsInLobby())
         return;
 
-    m_onJourney = true;
     m_withFriend = aWithFriend;
     m_joinPending = true;
     m_joinTimer = 0.0;
@@ -307,10 +305,6 @@ void IntroService::ShareLook(Actor* apActor) const noexcept
 void IntroService::OnConnected(const ConnectedEvent&) noexcept
 {
     m_joinPending = false;
-
-    // The server adds everyone else to the only party there is
-    if (m_onJourney && m_transport.IsLocalServer())
-        m_world.GetPartyService().CreateParty();
 }
 
 bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) noexcept

@@ -37,6 +37,8 @@ constexpr float cFightDistance = 8000.f;
 constexpr float cReviveDistance = 250.f;
 constexpr double cReviveTime = 3.0;
 constexpr float cGraveDistance = 200.f;
+// Long enough to be back on their feet, for who fell right where they come back
+constexpr std::chrono::seconds cGraveDelay{6};
 constexpr int cHelpKey = 'E';
 
 bool IsHelpKeyDown() noexcept
@@ -410,6 +412,7 @@ void CoopService::ShowReviveProgress(const float aProgress) noexcept
 void CoopService::OnGrave(const NotifyGrave& acMessage) noexcept
 {
     m_isRecovering = false;
+    m_graveOpenTime = std::chrono::steady_clock::now() + cGraveDelay;
     m_graveGold = acMessage.Gold;
     m_graveCell = acMessage.CellId;
     m_graveWorldSpace = acMessage.WorldSpaceId;
@@ -460,7 +463,7 @@ void CoopService::RunGrave() noexcept
         const glm::vec3 cOffset = m_gravePosition - glm::vec3(pPlayer->position);
         const float cLength = glm::length(cOffset);
 
-        if (cLength <= cGraveDistance && !m_isRecovering)
+        if (cLength <= cGraveDistance && !m_isRecovering && std::chrono::steady_clock::now() >= m_graveOpenTime)
             m_isRecovering = m_transport.Send(RequestGraveRecovery());
 
         distance = static_cast<int32_t>(cLength / cUnitsPerMeter);

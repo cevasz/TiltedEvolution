@@ -20,6 +20,10 @@ uno se lleva su recompensa.
 - Los subtítulos hablan en plural (español e inglés). Las voces son las originales, en singular.
 - Durante la introducción solo se sincronizan los jugadores: la escena la dirige cada juego.
 
+### Grupo
+- El servidor forma el grupo al entrar el primer jugador y suma a los que llegan, vengan de la carreta, de un personaje
+  nuevo o de una partida guardada. Sin grupo no hay rescate, ni amigos en la brújula, ni misiones compartidas.
+
 ### Botín propio (`Gameplay:bPersonalLoot`, activado)
 - Cofres, cadáveres y objetos recogibles dan a cada jugador lo suyo.
 - Lo que alguien tira al suelo lo ve cada uno por separado: para ceder objetos está el baúl.
