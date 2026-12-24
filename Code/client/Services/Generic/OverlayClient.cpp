@@ -1,5 +1,6 @@
 #include <TiltedOnlinePCH.h>
 
+#include <OverlayApp.hpp>
 #include <OverlayRenderHandler.hpp>
 #include <DInputHook.hpp>
 
