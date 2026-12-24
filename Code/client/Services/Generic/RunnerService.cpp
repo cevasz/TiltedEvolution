@@ -16,5 +16,8 @@ void RunnerService::Queue(std::function<void()> aFunctor) noexcept
 
 void RunnerService::OnUpdate(const UpdateEvent& acUpdateEvent) noexcept
 {
-    m_runner.Drain();
+    // Not Drain(), which keeps the queue locked: a task that has the game do something can queue another one
+    std::function<void()> task;
+    while (m_runner.Pop(task))
+        task();
 }
