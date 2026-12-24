@@ -16,7 +16,35 @@
 #include "Games/Skyrim/Interface/MenuControls.h"
 
 static OverlayService* s_pOverlay = nullptr;
-static UINT s_currentACP = CP_ACP;
+
+// Raw input registrations the game had before the UI took the devices
+static std::vector<RAWINPUTDEVICE> s_gameDevices;
+
+// DInputHook::SetEnabled removes the process' raw input registrations, which DirectInput relies on. Devices the hook
+// tracks are unacquired and the game acquires them again. One it doesn't track (another overlay may wrap it) still
+// looks acquired to the game but never gets input again, so put its registration back.
+void InputService::SetCaptured(bool aCaptured) noexcept
+{
+    auto& hook = TiltedPhoques::DInputHook::Get();
+
+    if (aCaptured && !hook.IsEnabled())
+    {
+        UINT count = 0;
+        GetRegisteredRawInputDevices(nullptr, &count, sizeof(RAWINPUTDEVICE));
+        s_gameDevices.resize(count);
+        if (count && GetRegisteredRawInputDevices(s_gameDevices.data(), &count, sizeof(RAWINPUTDEVICE)) == static_cast<UINT>(-1))
+            s_gameDevices.clear();
+    }
+
+    hook.SetEnabled(aCaptured);
+
+    if (!aCaptured && !s_gameDevices.empty())
+    {
+        const bool cRestored = RegisterRawInputDevices(s_gameDevices.data(), static_cast<UINT>(s_gameDevices.size()), sizeof(RAWINPUTDEVICE));
+        spdlog::info("Gave {} raw input devices back to the game: {}", s_gameDevices.size(), cRestored);
+        s_gameDevices.clear();
+    }
+}
 
 void ForceKillAllInput()
 {
@@ -99,7 +127,7 @@ bool IsDisableKey(int aKey) noexcept
 
 void SetUIActive(OverlayService& aOverlay, auto apRenderer, bool aActive)
 {
-    TiltedPhoques::DInputHook::Get().SetEnabled(aActive);
+    InputService::SetCaptured(aActive);
     aOverlay.SetActive(aActive);
 
     // Ensures the game is actually loaded, in case the initial event was sent too early
@@ -111,6 +139,26 @@ void SetUIActive(OverlayService& aOverlay, auto apRenderer, bool aActive)
     // This is to disable the Windows cursor
     while (ShowCursor(FALSE) >= 0)
         ;
+}
+
+// Text for a raw key press. WM_CHAR can't be relied on: DirectInput may turn off legacy keyboard messages.
+// shortcut: no IME composition, handle WM_IME_CHAR if the UI needs it
+void InjectText(OverlayApp& aApp, uint16_t aKey, uint16_t aScanCode)
+{
+    if (aKey == VK_SEPARATOR)
+        aKey = VK_RETURN;
+    else if (aKey >= VK_NUMPAD0 && aKey <= VK_NUMPAD9 && !(GetKeyState(VK_NUMLOCK) & 1))
+        return;
+
+    BYTE state[256]{};
+    for (const int cKey : {VK_SHIFT, VK_LSHIFT, VK_RSHIFT, VK_CONTROL, VK_LCONTROL, VK_RCONTROL, VK_MENU, VK_LMENU, VK_RMENU})
+        state[cKey] = (GetAsyncKeyState(cKey) & 0x8000) ? 0x80 : 0;
+    state[VK_CAPITAL] = GetKeyState(VK_CAPITAL) & 1;
+
+    wchar_t text[8]{};
+    const int cCount = ToUnicodeEx(aKey, aScanCode, state, text, static_cast<int>(std::size(text)), 0, GetKeyboardLayout(0));
+    for (int i = 0; i < cCount; ++i)
+        aApp.InjectKey(KEYEVENT_CHAR, GetCefModifiers(aKey), text[i], aScanCode);
 }
 
 void ProcessKeyboard(uint16_t aKey, uint16_t aScanCode, cef_key_event_type_t aType, bool aE0, bool aE1)
@@ -195,7 +243,7 @@ void ProcessKeyboard(uint16_t aKey, uint16_t aScanCode, cef_key_event_type_t aTy
     {
         if (!overlay.GetInGame())
         {
-            TiltedPhoques::DInputHook::Get().SetEnabled(false);
+            InputService::SetCaptured(false);
         }
         else if (aType == KEYEVENT_KEYUP)
         {
@@ -212,6 +260,8 @@ void ProcessKeyboard(uint16_t aKey, uint16_t aScanCode, cef_key_event_type_t aTy
     else if (active)
     {
         pApp->InjectKey(aType, GetCefModifiers(aKey), aKey, aScanCode);
+        if (aType == KEYEVENT_KEYDOWN)
+            InjectText(*pApp, aKey, aScanCode);
     }
 }
 
@@ -285,24 +335,6 @@ void ProcessMouseWheel(uint16_t aX, uint16_t aY, int16_t aZ)
     {
         pApp->InjectMouseWheel(aX, aY, aZ, GetCefModifiers(0));
     }
-}
-
-UINT GetRealACP()
-{
-    // Get the keyboard layout for the current thread.
-    HKL keybdLayout = GetKeyboardLayout(0);
-
-    // Extract the language ID from it, contained in its low-order word.
-    int langID = LOWORD(keybdLayout);
-
-    // Call the GetLocaleInfo function to retrieve the default ANSI code page
-    // associated with that language ID.
-    UINT acp = CP_ACP;
-    GetLocaleInfo(MAKELCID(langID, SORT_DEFAULT),
-        LOCALE_IDEFAULTANSICODEPAGE | LOCALE_RETURN_NUMBER,
-        (LPTSTR) &acp,
-        sizeof(acp) / sizeof(TCHAR));
-    return acp;
 }
 
 LRESULT CALLBACK InputService::WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -401,30 +433,13 @@ LRESULT CALLBACK InputService::WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
         spdlog::info("Toggle key message, in game: {}, UI active: {}", s_pOverlay->GetInGame(), active);
         ProcessKeyboard(static_cast<uint16_t>(wParam), (lParam >> 16) & 0xFF, KEYEVENT_KEYUP, lParam & (1 << 24), false);
     }
-    else if (uMsg == WM_CHAR)
-    {
-        uint16_t scancode = (lParam >> 16) & 0xFF;
-        uint16_t virtualKey = static_cast<uint16_t>(wParam);
-        if (!IsWindowUnicode(hwnd))
-        {
-            wchar_t wch;
-            ::MultiByteToWideChar(s_currentACP, MB_PRECOMPOSED, reinterpret_cast<char*>(&virtualKey), 2, &wch, sizeof(wchar_t));
-            virtualKey = wch;
-        }
-        ProcessKeyboard(virtualKey, scancode, KEYEVENT_CHAR, false, false);
-    }
     // If the player tabs out/in with UI visible, this WndProc doesn't run during mouse or keyboard events.
     // When player tabs in, force the UI state
     else if (uMsg == WM_SETFOCUS && s_pOverlay->GetActive())
     {
-        TiltedPhoques::DInputHook::Get().SetEnabled(true);
+        InputService::SetCaptured(true);
         s_pOverlay->SetActive(true);
         pRenderer->SetCursorVisible(true);
-    }
-    else if (uMsg == WM_INPUTLANGCHANGE)
-    {
-        s_currentACP = GetRealACP();
-        spdlog::info("Input language changed, current ACP: {}", s_currentACP);
     }
 
     return 0;
@@ -433,7 +448,6 @@ LRESULT CALLBACK InputService::WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
 InputService::InputService(OverlayService& aOverlay) noexcept
 {
     s_pOverlay = &aOverlay;
-    s_currentACP = GetRealACP();
 }
 
 InputService::~InputService() noexcept

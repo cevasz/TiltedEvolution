@@ -3,6 +3,7 @@
 #include <OverlayRenderHandler.hpp>
 #include <DInputHook.hpp>
 
+#include <Services/InputService.h>
 #include <Services/OverlayClient.h>
 #include <Services/TransportService.h>
 
@@ -172,7 +173,7 @@ void OverlayClient::SetUIVisible(bool aVisible) noexcept
     if (!pRenderer)
         return;
 
-    TiltedPhoques::DInputHook::Get().SetEnabled(aVisible);
+    InputService::SetCaptured(aVisible);
     World::Get().GetOverlayService().SetActive(aVisible);
     pRenderer->SetCursorVisible(aVisible);
 }
