@@ -28,8 +28,6 @@ constexpr uint16_t cStageStarted = 10;
 constexpr uint16_t cStageOnCart = 12;
 constexpr uint16_t cStageLeavingCart = 54;
 constexpr uint16_t cStageOutOfCave = 900;
-constexpr uint32_t cAliasRalof = 12;
-constexpr uint32_t cAliasLokir = 14;
 constexpr uint32_t cAliasCart = 117;
 
 // Someone further away than this isn't on their cart along with us
@@ -111,21 +109,44 @@ bool StartNewGame() noexcept
     return true;
 }
 
-std::optional<glm::vec3> GetBodyPosition(const Actor* apActor) noexcept
+struct NiTransform
 {
-    static BSFixedString s_bodyNode("NPC COM [COM ]");
+    float Rotation[3][3]{{1.f, 0.f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}};
+    glm::vec3 Translation{};
+    float Scale = 1.f;
+};
+static_assert(sizeof(NiTransform) == 0x34);
 
-    NiNode* pRoot = const_cast<Actor*>(apActor)->GetNiNode();
-    const NiAVObject* pBody = pRoot ? pRoot->GetByName(s_bodyNode) : nullptr;
-    if (!pBody)
-        return std::nullopt;
+// Along the cart, from Ralof's seat to the middle between him and Lokir
+constexpr glm::vec3 cFreeSeat{0.f, -48.f, 0.f};
 
-    return static_cast<const glm::vec3&>(pBody->worldPosition);
+// What the scripts of the intro call for its passengers
+void SetVehicle(Actor* apActor, TESObjectREFR* apVehicle) noexcept
+{
+    using TSetVehicle = void(void*, uint32_t, Actor*, TESObjectREFR*);
+    POINTER_SKYRIMSE(TSetVehicle, s_setVehicle, 54764);
+    s_setVehicle.Get()(nullptr, 0, apActor, apVehicle);
 }
 
-void ToggleCollision(const Actor* apActor) noexcept
+// Has the cart carry the actor. Passengers all stand on its origin and their animation moves them to their seat, so the
+// game ties them to it without an offset. Tied again with one, this passenger sits like Ralof but next to him.
+bool TieToCart(Actor* apActor, TESObjectREFR* apCart) noexcept
 {
-    RunConsoleCommand(fmt::format("{:x}.tcl", apActor->formID).c_str());
+    NiNode* pBody = apActor->GetNiNode();
+    NiNode* pCart = apCart->GetNiNode();
+    if (!pBody || !pCart)
+        return false;
+
+    SetVehicle(apActor, apCart);
+
+    using TTie = void*(const BSPointerHandle<TESObjectREFR>*, NiNode*, const BSPointerHandle<TESObjectREFR>*, NiNode*, const NiTransform*, bool);
+    POINTER_SKYRIMSE(TTie, s_tie, 20319);
+
+    NiTransform seat;
+    seat.Translation = cFreeSeat;
+    const auto cActorHandle = apActor->GetHandle();
+    const auto cCartHandle = apCart->GetHandle();
+    return s_tie.Get()(&cActorHandle, pBody, &cCartHandle, pCart, &seat, true) != nullptr;
 }
 } // namespace
 
@@ -293,15 +314,13 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
 
         BSFixedString defaultEvent("IdleForceDefaultState");
         apActor->SendAnimationEvent(&defaultEvent);
-        ToggleCollision(apActor);
+        SetVehicle(apActor, nullptr);
         m_passengerId = 0;
         return false;
     }
 
-    const auto* pRalof = Cast<Actor>(pQuest->GetAliasedRef(cAliasRalof));
-    const auto* pLokir = Cast<Actor>(pQuest->GetAliasedRef(cAliasLokir));
-    const TESObjectREFR* pCart = pQuest->GetAliasedRef(cAliasCart);
-    if (!pRalof || !pLokir || !pCart || !apActor->GetNiNode())
+    TESObjectREFR* pCart = pQuest->GetAliasedRef(cAliasCart);
+    if (!pCart || !pCart->GetNiNode() || !apActor->GetNiNode())
         return false;
 
     if (!IsHeldInCart(apActor->formID))
@@ -314,12 +333,7 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
 
         m_passengerId = apActor->formID;
         m_isSeated = false;
-        m_hasSeatOffset = false;
         m_leaveTimer = 0.0;
-
-        // The cart is moved by physics, a body in it would push it off the road
-        ToggleCollision(apActor);
-        spdlog::info("Remote player {:X} takes the free seat on the cart", m_passengerId);
     }
 
     // The animation graph takes a moment to load
@@ -327,26 +341,13 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
     {
         BSFixedString sitEvent("IdleCartPrisonerDIdle");
         m_isSeated = apActor->SendAnimationEvent(&sitEvent);
+        if (m_isSeated)
+        {
+            apActor->ForcePosition(pCart->position);
+            apActor->SetRotation(0.f, 0.f, pCart->rotation.z);
+            spdlog::info("Remote player {:X} takes the free seat on the cart, tied: {}", m_passengerId, TieToCart(apActor, pCart));
+        }
     }
-
-    // Passengers all stand on the cart's origin and their animation moves them to their seat. This one sits like Ralof,
-    // moved halfway to Lokir. Measured from the bodies, so it follows the slope of the road.
-    const auto cRalofBody = GetBodyPosition(pRalof);
-    const auto cLokirBody = GetBodyPosition(pLokir);
-    if (cRalofBody && cLokirBody)
-    {
-        const glm::vec3 cOffset = (*cLokirBody - *cRalofBody) * 0.5f;
-        if (!m_hasSeatOffset)
-            spdlog::info("Free seat at {:.1f} {:.1f} {:.1f} from Ralof, cart angle {:.2f}", cOffset.x, cOffset.y, cOffset.z, pCart->rotation.z);
-
-        // Smoothed, or it would sway along with both of them
-        const auto cWeight = m_hasSeatOffset ? static_cast<float>(1.0 - std::exp(-m_delta / 0.5)) : 1.f;
-        m_seatOffset = glm::mix(m_seatOffset, cOffset, cWeight);
-        m_hasSeatOffset = true;
-    }
-
-    apActor->ForcePosition(static_cast<const glm::vec3&>(pRalof->position) + m_seatOffset);
-    apActor->SetRotation(pRalof->rotation.x, pRalof->rotation.y, pRalof->rotation.z);
 
     return true;
 }

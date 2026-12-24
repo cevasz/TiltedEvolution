@@ -62,8 +62,6 @@ private:
 
     uint32_t m_passengerId = 0;
     bool m_isSeated = false;
-    bool m_hasSeatOffset = false;
-    glm::vec3 m_seatOffset{};
     double m_leaveTimer = 0.0;
     double m_delta = 0.0;
 
