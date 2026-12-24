@@ -34,6 +34,7 @@ World::World()
     , m_lastFrameTime{std::chrono::high_resolution_clock::now()}
 {
     ctx().emplace<ImguiService>();
+    ctx().emplace<SessionService>(*this, m_dispatcher, m_transport);
     ctx().emplace<IntroService>(*this, m_dispatcher, m_transport);
     ctx().emplace<DiscoveryService>(*this, m_dispatcher);
     ctx().emplace<OverlayService>(*this, m_transport, m_dispatcher);

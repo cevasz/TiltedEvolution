@@ -16,7 +16,7 @@ export class StartComponent {
 
   /** In the lobby, waiting for the friend to show up. */
   readonly waiting$ = this.client.connectionStateChange.asObservable();
-  readonly hostAddress$ = this.client.hostAddressChange.asObservable();
+  readonly ownCode$ = this.client.ownCodeChange.asObservable();
 
   public constructor(
     private readonly client: ClientService,

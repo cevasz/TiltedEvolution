@@ -126,6 +126,9 @@ interface SkyrimTogether {
   /** Add listener to the system's language, sent before the main menu shows. */
   on(event: 'systemLanguage', callback: (locale: string) => void): void;
 
+  /** Add listener to this computer's address, sent before the main menu shows. */
+  on(event: 'ownAddress', callback: (address: string) => void): void;
+
   /** Add listener to when the game wants the connect window open. */
   on(event: 'openConnect', callback: () => void): void;
 
@@ -259,7 +262,12 @@ interface SkyrimTogether {
   ): void;
 
   off(
-    event: 'mainMenu' | 'systemLanguage' | 'openConnect' | 'hostAddress',
+    event:
+      | 'mainMenu'
+      | 'systemLanguage'
+      | 'openConnect'
+      | 'hostAddress'
+      | 'ownAddress',
     callback?: () => void,
   ): void;
 
@@ -474,6 +482,9 @@ interface SkyrimTogether {
    * @param playerId Id of the new leader.
    */
   changePartyLeader(playerId: number): void;
+
+  /** Get together with a friend who does the same, on whichever server both reach. */
+  meet(host: string, port: number): void;
 
   /** Start a server on this computer and join it. */
   hostGame(): void;

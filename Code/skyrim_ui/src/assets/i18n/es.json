@@ -7,26 +7,29 @@
       "MESSAGE_TOO_LONG": "No puedes enviar un mensaje de más de {{chatMessageLengthLimit}} caracteres."
     },
     "CONNECT": {
+      "OWN_CODE": "Tu código:",
+      "OPTIONS": "Más opciones",
       "INFO": {
         "SERVER_ADDRESS": "Conéctate a un servidor utilizando la dirección completa. Usa el formato <strong>dirección:puerto</strong>. El puerto por defecto es: <strong>10578</strong>.",
         "HELGEN": "NO te conectes a ningún servidor si todavía te encuentras en la misión de introducción de Helgen. Asegúrate de haber escapado de Helgen primero."
       },
-      "ADDRESS": "Dirección",
+      "ADDRESS": "Código de tu amigo",
       "PASSWORD": "Contraseña",
       "SAVE_PASSWORD": "¿Guardar contraseña?",
-      "CONNECT": "Conectar",
+      "HIDE_PASSWORD": "¿Ocultar contraseña?",
+      "CONNECT": "Jugar",
       "CANCEL": "Cancelar",
       "PUBLIC_SERVERS": "Servidores públicos",
       "ERROR": {
         "CONNECTION": "No se ha podido conectar con el servidor especificado. Asegúrate de haber introducido la dirección correctamente y de no tener problemas de conexión.",
         "VERSION_MISMATCH": "No puedes conectarte al servidor ya que no posees la misma versión de Skyrim Together que el servidor.",
-        "INVALID_ADDRESS": "La dirección tiene un formato no válido."
+        "INVALID_ADDRESS": "Ese código no es correcto. Revísalo con tu amigo."
       },
       "HOST": "Abrir partida",
       "HOST_INFO": "Tus amigos podrán unirse a ti.",
-      "JOIN": "Unirse a un amigo",
+      "JOIN": "Jugar con un amigo",
       "FORGET": "Olvidar",
-      "FRIEND_NAME": "Nombre del amigo, para recordarlo (opcional)"
+      "FRIEND_NAME": "Su nombre, para recordarlo"
     },
     "DISCONNECT": {
       "PROMPT": "¿Seguro que quieres desconectarte?",
@@ -89,7 +92,7 @@
       "PLAYER_MANAGER": "Gestionar jugadores",
       "SETTINGS": "Parámetros",
       "CONNECTION_IN_PROGRESS": "Conexión en progreso...",
-      "HOST_ADDRESS": "Tus amigos se unen con"
+      "HOST_ADDRESS": "Tu código:"
     },
     "SERVER_LIST": {
       "SEARCH": "Buscar...",

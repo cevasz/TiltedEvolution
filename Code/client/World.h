@@ -3,6 +3,7 @@
 #include <Services/RunnerService.h>
 #include <Services/TransportService.h>
 #include <Services/IntroService.h>
+#include <Services/SessionService.h>
 #include <Services/PartyService.h>
 #include <Services/CharacterService.h>
 #include <Services/OverlayService.h>
@@ -36,6 +37,8 @@ struct World : entt::registry
     MagicService& GetMagicService() noexcept { return ctx().at<MagicService>(); }
     const MagicService& GetMagicService() const noexcept { return ctx().at<const MagicService>(); }
 
+    SessionService& GetSessionService() noexcept { return ctx().at<SessionService>(); }
+    const SessionService& GetSessionService() const noexcept { return ctx().at<const SessionService>(); }
     IntroService& GetIntroService() noexcept { return ctx().at<IntroService>(); }
     const IntroService& GetIntroService() const noexcept { return ctx().at<const IntroService>(); }
 

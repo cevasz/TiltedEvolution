@@ -8,27 +8,29 @@
       "SET_TIME_INVALID_ARGUMENTS": "The hours must be between 0 and 23, and the minutes between 0 and 59."
     },
     "CONNECT": {
+      "OWN_CODE": "Your code:",
+      "OPTIONS": "More options",
       "INFO": {
         "SERVER_ADDRESS": "Connect to a server using its full address. Use the format <strong>address:port</strong>. The port defaults to <strong>10578</strong>.",
         "HELGEN": "Do NOT connect to any server if you are still in the Helgen intro sequence. Make sure you just escaped Helgen first."
       },
-      "ADDRESS": "Address",
+      "ADDRESS": "Your friend's code",
       "PASSWORD": "Password",
       "SAVE_PASSWORD": "Save Password?",
       "HIDE_PASSWORD": "Hide Password?",
-      "CONNECT": "Connect",
+      "CONNECT": "Play",
       "CANCEL": "Cancel",
       "PUBLIC_SERVERS": "Public servers",
       "ERROR": {
         "CONNECTION": "Could not connect to the specified server. Please make sure you've entered the correct address and that you're not experiencing network issues",
         "VERSION_MISMATCH": "You cannot connect to the server because it does not have the same version of Skyrim Together as you.",
-        "INVALID_ADDRESS": "The address is of invalid format."
+        "INVALID_ADDRESS": "That code isn't right. Check it with your friend."
       },
       "HOST": "Host a game",
       "HOST_INFO": "Your friends will be able to join you.",
-      "JOIN": "Join a friend",
+      "JOIN": "Play with a friend",
       "FORGET": "Forget",
-      "FRIEND_NAME": "Friend's name, to remember them (optional)"
+      "FRIEND_NAME": "Their name, to remember them"
     },
     "DISCONNECT": {
       "PROMPT": "Are you sure you want to disconnect?",
@@ -94,7 +96,7 @@
       "PLAYER_MANAGER": "Player Manager",
       "SETTINGS": "Settings",
       "CONNECTION_IN_PROGRESS": "Connection in progress...",
-      "HOST_ADDRESS": "Friends join you at"
+      "HOST_ADDRESS": "Your code:"
     },
     "SERVER_LIST": {
       "SEARCH": "Search...",

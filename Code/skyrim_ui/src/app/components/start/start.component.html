@@ -1,10 +1,10 @@
 <h1>{{ 'COMPONENT.START.TITLE' | transloco }}</h1>
 @if (waiting$ | async) {
   <p>{{ 'COMPONENT.START.WAITING' | transloco }}</p>
-  @if (hostAddress$ | async; as address) {
+  @if (ownCode$ | async; as code) {
     <p>
-      {{ 'COMPONENT.ROOT.HOST_ADDRESS' | transloco }}
-      <strong>{{ address }}</strong>
+      {{ 'COMPONENT.CONNECT.OWN_CODE' | transloco }}
+      <strong>{{ code }}</strong>
     </p>
   }
   <button (click)="startJourney()" data-style-ornament="simple">

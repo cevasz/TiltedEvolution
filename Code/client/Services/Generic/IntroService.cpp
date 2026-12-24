@@ -11,6 +11,7 @@
 
 #include <Forms/TESQuest.h>
 #include <Games/References.h>
+#include <AI/AIProcess.h>
 #include <Interface/ConsoleCommand.h>
 #include <Interface/IMenu.h>
 #include <Interface/UI.h>
@@ -36,6 +37,31 @@ constexpr float cMaxCartDistance = 8192.f;
 // How long climbing down from the cart takes
 constexpr double cLeaveCartTime = 6.0;
 constexpr double cJoinRetryTime = 10.0;
+
+// ExecutionHood, the sack that captives of the Dark Brotherhood wear over their heads
+constexpr uint32_t cBagId = 0x5A9DF;
+
+struct Line
+{
+    std::string_view ToOne;
+    const char* pToBoth;
+};
+
+// shortcut: only the lines of the ride in Spanish and English, other languages keep the singular
+constexpr Line cLines[]{
+    {"Eh, tú. Al fin has despertado.", "Eh, vosotros dos. Al fin habéis despertado."},
+    {"Intentabas cruzar la frontera, ¿no? Fuiste a caer en esa emboscada imperial, como nosotros y ese ladrón de ahí.",
+     "Intentabais cruzar la frontera, ¿no? Fuisteis a caer en esa emboscada imperial, como nosotros y ese ladrón de ahí."},
+    {"Eh, tú. Tú y yo no deberíamos estar aquí. Es a esos Capas de la Tormenta a los que quiere el Imperio.",
+     "Eh, vosotros. Ninguno de los tres debería estar aquí. Es a esos Capas de la Tormenta a los que quiere el Imperio."},
+    {"Hey, you. You're finally awake.", "Hey, you two. You're finally awake."},
+    {"You were trying to cross the border, right? Walked right into that Imperial ambush, same as us, and that thief over there.",
+     "You two were trying to cross the border, right? Walked right into that Imperial ambush, same as us, and that thief over there."},
+    {"You there. You and me - we shouldn't be here. It's these Stormcloaks the Empire wants.",
+     "You two there. The three of us - we shouldn't be here. It's these Stormcloaks the Empire wants."},
+};
+constexpr std::chrono::milliseconds cLineTime{8000};
+constexpr std::chrono::milliseconds cLookTime{1800};
 
 TESQuest* GetIntroQuest() noexcept
 {
@@ -120,6 +146,8 @@ void IntroService::StartJourney() noexcept
     m_onJourney = true;
     m_joinPending = true;
     m_joinTimer = 0.0;
+    m_hasBag = false;
+    m_world.GetSessionService().Stop();
 
     // Joined again once there's a character in the world
     m_transport.Close();
@@ -139,8 +167,12 @@ void IntroService::OnUpdate(const UpdateEvent& acEvent) noexcept
 
     if (cIsRunning != m_running)
     {
+        m_editorOpen = false;
         spdlog::info("The intro {}", cIsRunning ? "started" : "is over");
         m_running = cIsRunning;
+
+        if (!m_running)
+            RemoveBag();
 
         // Everything that wasn't synced so far is announced when joining
         if (!m_running && m_transport.IsOnline())
@@ -156,8 +188,19 @@ void IntroService::OnUpdate(const UpdateEvent& acEvent) noexcept
     m_joinTimer -= acEvent.Delta;
     if (m_joinPending && m_joinTimer <= 0.0 && cStage >= cStageOnCart && !UI::Get()->GetMenuOpen(s_loadingMenu))
     {
-        m_joinTimer = cJoinRetryTime;
-        m_transport.Rejoin();
+        if (!m_hasBag)
+        {
+            // Wear it before anyone gets to see this player
+            m_hasBag = true;
+            m_joinTimer = 1.0;
+            RunConsoleCommand(fmt::format("player.additem {:x} 1 1", cBagId).c_str());
+            RunConsoleCommand(fmt::format("player.equipitem {:x} 0 1", cBagId).c_str());
+        }
+        else
+        {
+            m_joinTimer = cJoinRetryTime;
+            m_transport.Rejoin();
+        }
     }
 
     // Others have seen a nameless prisoner so far, joining again shows them the new character
@@ -165,6 +208,49 @@ void IntroService::OnUpdate(const UpdateEvent& acEvent) noexcept
     if (m_editorOpen && !cEditorOpen && m_transport.IsOnline())
         m_transport.Rejoin();
     m_editorOpen = cEditorOpen;
+    if (m_editorOpen)
+        RemoveBag();
+}
+
+void IntroService::RemoveBag() noexcept
+{
+    if (!m_hasBag)
+        return;
+
+    m_hasBag = false;
+    RunConsoleCommand(fmt::format("player.removeitem {:x} 1 1", cBagId).c_str());
+}
+
+const char* IntroService::AddressBoth(const Actor* apSpeaker, const char* apSubtitle) noexcept
+{
+    if (!m_running || m_passengerId == 0 || !apSpeaker || !apSubtitle)
+        return apSubtitle;
+
+    for (const Line& cLine : cLines)
+    {
+        if (cLine.ToOne != apSubtitle)
+            continue;
+
+        m_speakTime = std::chrono::steady_clock::now();
+        m_speakerId = apSpeaker->formID;
+        return cLine.pToBoth;
+    }
+
+    return apSubtitle;
+}
+
+void IntroService::ShareLook(Actor* apActor) const noexcept
+{
+    if (!m_running || m_speakerId == 0 || apActor->formID != m_speakerId || !apActor->currentProcess)
+        return;
+
+    // The game has them look at the player, which is left alone for every other turn
+    const auto cElapsed = std::chrono::steady_clock::now() - m_speakTime;
+    if (cElapsed > cLineTime || (cElapsed / cLookTime) % 2 == 0)
+        return;
+
+    if (auto* pPassenger = Cast<Actor>(TESForm::GetById(m_passengerId)))
+        apActor->currentProcess->SetHeadTrackTarget(apActor, pPassenger->GetLookingAtLocation());
 }
 
 void IntroService::OnConnected(const ConnectedEvent&) noexcept

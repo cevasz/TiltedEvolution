@@ -1,6 +1,7 @@
 #include <TiltedOnlinePCH.h>
 
 #include <Services/OverlayService.h>
+#include <Services/HostService.h>
 
 #include <OverlayApp.hpp>
 
@@ -321,6 +322,7 @@ void OverlayService::RunMainMenuUpdates() noexcept
     {
         if (m_transport.IsInLobby())
             m_transport.Poll();
+        m_world.GetSessionService().Update();
         m_world.GetRunner().OnUpdate(UpdateEvent(0.0));
     }
 
@@ -339,6 +341,10 @@ void OverlayService::RunMainMenuUpdates() noexcept
         pLanguage->SetString(0, locale);
         m_pOverlay->ExecuteAsync("systemLanguage", pLanguage);
     }
+
+    auto pAddress = CefListValue::Create();
+    pAddress->SetString(0, HostService::GetAddress());
+    m_pOverlay->ExecuteAsync("ownAddress", pAddress);
 
     auto pArguments = CefListValue::Create();
     pArguments->SetBool(0, m_inMainMenu);
@@ -415,7 +421,9 @@ void OverlayService::OnConnectedEvent(const ConnectedEvent& acEvent) noexcept
 
 void OverlayService::OnDisconnectedEvent(const DisconnectedEvent&) noexcept
 {
-    m_pOverlay->ExecuteAsync("disconnect");
+    // Still on the way to the other server
+    if (!m_world.GetSessionService().IsMeeting())
+        m_pOverlay->ExecuteAsync("disconnect");
 }
 
 void OverlayService::OnWaitingFor3DRemoved(entt::registry& aRegistry, entt::entity aEntity) const noexcept

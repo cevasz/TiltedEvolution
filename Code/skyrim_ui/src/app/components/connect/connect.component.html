@@ -1,9 +1,10 @@
 <div class="container">
-  <button [disabled]="connecting" (click)="host()" data-style-ornament="simple">
-    {{ 'COMPONENT.CONNECT.HOST' | transloco }}
-  </button>
-  <p>{{ 'COMPONENT.CONNECT.HOST_INFO' | transloco }}</p>
-  <hr />
+  @if (ownCode$ | async; as code) {
+    <p>
+      {{ 'COMPONENT.CONNECT.OWN_CODE' | transloco }}
+      <strong>{{ code }}</strong>
+    </p>
+  }
   <h2>{{ 'COMPONENT.CONNECT.JOIN' | transloco }}</h2>
   @for (friend of friends; track friend.name) {
     <div class="friend">
@@ -41,28 +42,6 @@
     [(ngModel)]="friendName"
     spellcheck="false"
   />
-  <input
-    [type]="hidePassword ? 'password' : 'text'"
-    [placeholder]="'COMPONENT.CONNECT.PASSWORD' | transloco"
-    spellcheck="false"
-    [(ngModel)]="password"
-    (keydown.enter)="connect()"
-  />
-  <div class="password-options">
-    <span>
-      <input type="checkbox" id="save-password" [(ngModel)]="savePassword" />
-      <label for="save-password">{{
-        'COMPONENT.CONNECT.SAVE_PASSWORD' | transloco
-      }}</label>
-    </span>
-    <span>
-      <input type="checkbox" id="hide-password" [(ngModel)]="hidePassword" />
-      <label for="hide-password">{{
-        'COMPONENT.CONNECT.HIDE_PASSWORD' | transloco
-      }}</label>
-    </span>
-  </div>
-
   <app-action-buttons>
     <button
       [disabled]="connecting"
@@ -79,13 +58,54 @@
       {{ 'COMPONENT.CONNECT.CANCEL' | transloco }}
     </button>
   </app-action-buttons>
+  <hr />
+  <button
+    (click)="showOptions = !showOptions"
+    [attr.aria-expanded]="showOptions"
+    data-style-ornament="simple"
+  >
+    {{ 'COMPONENT.CONNECT.OPTIONS' | transloco }}
+  </button>
+  @if (showOptions) {
+    <button
+      [disabled]="connecting"
+      (click)="host()"
+      data-style-ornament="simple"
+    >
+      {{ 'COMPONENT.CONNECT.HOST' | transloco }}
+    </button>
+    <p>{{ 'COMPONENT.CONNECT.HOST_INFO' | transloco }}</p>
+    <input
+      [type]="hidePassword ? 'password' : 'text'"
+      [placeholder]="'COMPONENT.CONNECT.PASSWORD' | transloco"
+      spellcheck="false"
+      [(ngModel)]="password"
+      (keydown.enter)="connect()"
+    />
+    <div class="password-options">
+      <span>
+        <input type="checkbox" id="save-password" [(ngModel)]="savePassword" />
+        <label for="save-password">{{
+          'COMPONENT.CONNECT.SAVE_PASSWORD' | transloco
+        }}</label>
+      </span>
+      <span>
+        <input type="checkbox" id="hide-password" [(ngModel)]="hidePassword" />
+        <label for="hide-password">{{
+          'COMPONENT.CONNECT.HIDE_PASSWORD' | transloco
+        }}</label>
+      </span>
+    </div>
+
+    @if (!inMainMenu) {
+      <button (click)="openServerList()" data-style-ornament="simple">
+        {{ 'COMPONENT.CONNECT.PUBLIC_SERVERS' | transloco }}
+      </button>
+    }
+  }
   @if (!inMainMenu) {
     <p class="warning">
       {{ 'COMPONENT.CONNECT.INFO.HELGEN' | transloco }}
     </p>
-    <hr />
-    <button (click)="openServerList()" data-style-ornament="simple">
-      {{ 'COMPONENT.CONNECT.PUBLIC_SERVERS' | transloco }}
-    </button>
   }
 </div>

@@ -4,6 +4,7 @@ import { AsyncSubject, BehaviorSubject, ReplaySubject, Subject } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Debug } from '../models/debug';
 import { PartyInfo } from '../models/party-info';
+import { toFriendCode } from '../models/friend-code';
 import { Player } from '../models/player';
 import { ChatService } from './chat.service';
 import { ErrorEvents, ErrorService } from './error.service';
@@ -33,7 +34,10 @@ export class ClientService implements OnDestroy {
   /** The game asks to open the connect window. */
   public openConnectChange = new Subject<void>();
 
-  /** Address friends can join while hosting, empty when not hosting. */
+  /** Code friends can use to join this player. */
+  public ownCodeChange = new BehaviorSubject('');
+
+  /** Code friends can join while hosting, empty when not hosting. */
   public hostAddressChange = new BehaviorSubject('');
 
   /** Connection state change. */
@@ -145,7 +149,10 @@ export class ClientService implements OnDestroy {
       this.zone.run(() => this.openConnectChange.next()),
     );
     skyrimtogether.on('hostAddress', address =>
-      this.zone.run(() => this.hostAddressChange.next(address)),
+      this.zone.run(() => this.hostAddressChange.next(toFriendCode(address))),
+    );
+    skyrimtogether.on('ownAddress', address =>
+      this.zone.run(() => this.ownCodeChange.next(toFriendCode(address))),
     );
     skyrimtogether.on('connect', this.onConnect.bind(this));
     skyrimtogether.on('disconnect', this.onDisconnect.bind(this));
@@ -193,6 +200,7 @@ export class ClientService implements OnDestroy {
     skyrimtogether.off('systemLanguage');
     skyrimtogether.off('openConnect');
     skyrimtogether.off('hostAddress');
+    skyrimtogether.off('ownAddress');
     skyrimtogether.off('enterGame');
     skyrimtogether.off('exitGame');
     skyrimtogether.off('openingMenu');
@@ -235,6 +243,18 @@ export class ClientService implements OnDestroy {
     this._host = host;
     this._port = port;
     this._password = password;
+  }
+
+  /**
+   * Get together with a friend who does the same, whoever of the two can host.
+   */
+  public meet(host: string, port: number): void {
+    skyrimtogether.meet(host, port);
+    this.hostAddressChange.next('');
+    this.isConnectionInProgressChange.next(true);
+    this._host = host;
+    this._port = port;
+    this._password = '';
   }
 
   /**

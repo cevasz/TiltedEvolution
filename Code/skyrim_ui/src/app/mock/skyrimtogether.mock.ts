@@ -124,6 +124,10 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
     this.emit('deactivate');
   }
 
+  meet(host: string, port: number): void {
+    this.connect(host, port, '');
+  }
+
   hostGame(): void {
     this.emit('hostAddress', '100.64.0.1');
     this.connect('127.0.0.1', 10578, '');

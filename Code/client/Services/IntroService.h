@@ -22,6 +22,9 @@ struct IntroService
     // Whether the intro is under way, from the cart ride until leaving the cave
     [[nodiscard]] bool IsRunning() const noexcept { return m_running; }
 
+    // Others keep seeing the bag over the player's head until the new look and name are settled
+    [[nodiscard]] bool IsEditingCharacter() const noexcept { return m_editorOpen; }
+
     // Leaves the main menu for a new game, and joins the server again once on the cart
     void StartJourney() noexcept;
 
@@ -30,16 +33,24 @@ struct IntroService
     bool HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) noexcept;
     [[nodiscard]] bool IsHeldInCart(uint32_t aFormId) const noexcept { return m_passengerId != 0 && m_passengerId == aFormId; }
 
+    // The prisoners on the cart wake up two people instead of one: gives the subtitle to show for a line, and has its
+    // speaker look at both of them in turn. The voices are recorded, those stay as they are.
+    const char* AddressBoth(const Actor* apSpeaker, const char* apSubtitle) noexcept;
+    void ShareLook(Actor* apActor) const noexcept;
+
 protected:
     void OnUpdate(const UpdateEvent& acEvent) noexcept;
     void OnConnected(const ConnectedEvent&) noexcept;
 
 private:
+    void RemoveBag() noexcept;
+
     World& m_world;
     TransportService& m_transport;
 
     bool m_running = false;
     bool m_editorOpen = false;
+    bool m_hasBag = false;
     bool m_onJourney = false;
     bool m_joinPending = false;
     double m_joinTimer = 0.0;
@@ -50,6 +61,9 @@ private:
     glm::vec3 m_seatOffset{};
     double m_leaveTimer = 0.0;
     double m_delta = 0.0;
+
+    uint32_t m_speakerId = 0;
+    std::chrono::steady_clock::time_point m_speakTime{};
 
     entt::scoped_connection m_updateConnection;
     entt::scoped_connection m_connectedConnection;

@@ -52,6 +52,11 @@ bool OverlayClient::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefR
             ProcessHostGameMessage();
         else if (eventName == "newCharacter")
             World::Get().GetRunner().Queue([]() { World::Get().GetOverlayService().StartNewCharacter(); });
+        else if (eventName == "meet")
+        {
+            const std::string endpoint = eventArgs->GetString(0).ToString() + ":" + std::to_string(eventArgs->GetInt(1));
+            World::Get().GetRunner().Queue([endpoint]() { World::Get().GetSessionService().Meet(endpoint); });
+        }
         else if (eventName == "startJourney")
             World::Get().GetRunner().Queue([]() { World::Get().GetIntroService().StartJourney(); });
         else if (eventName == "uiReady")
@@ -122,7 +127,16 @@ void OverlayClient::ProcessConnectMessage(CefRefPtr<CefListValue> aEventArgs)
 
 void OverlayClient::ProcessDisconnectMessage()
 {
-    World::Get().GetRunner().Queue([]() { World::Get().GetTransport().Close(); });
+    World::Get().GetRunner().Queue(
+        []()
+        {
+            if (World::Get().GetSessionService().IsMeeting())
+            {
+                World::Get().GetSessionService().Stop();
+                World::Get().GetOverlayService().GetOverlayApp()->ExecuteAsync("disconnect");
+            }
+            World::Get().GetTransport().Close();
+        });
 }
 
 void OverlayClient::ProcessHostGameMessage()

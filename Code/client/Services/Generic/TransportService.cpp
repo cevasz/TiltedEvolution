@@ -122,7 +122,10 @@ bool TransportService::Send(const ClientMessage& acMessage, const TiltedPhoques:
         ~ScopedReset() { s_allocator.Reset(); }
     } allocatorGuard;
 
-    if (m_world.ctx().at<IntroService>().IsRunning() && !IsSyncedDuringIntro(acMessage.GetOpcode()))
+    const auto& introService = m_world.GetIntroService();
+    if (introService.IsRunning() && !IsSyncedDuringIntro(acMessage.GetOpcode()))
+        return false;
+    if (introService.IsEditingCharacter() && (acMessage.GetOpcode() == kRequestInventoryChanges || acMessage.GetOpcode() == kRequestEquipmentChanges))
         return false;
 
     if (IsConnected())
@@ -161,11 +164,15 @@ void TransportService::OnConsume(const void* apData, uint32_t aSize)
     {
         // Sent to both sides, so everyone in the lobby leaves together
         if (pMessage->GetOpcode() == kNotifyPlayerJoined)
-            m_world.GetRunner().Queue([this]() { m_world.ctx().at<IntroService>().StartJourney(); });
+        {
+            // Not leaving for the other server anymore
+            m_world.GetSessionService().Stop();
+            m_world.GetRunner().Queue([this]() { m_world.GetIntroService().StartJourney(); });
+        }
         return;
     }
 
-    if (m_world.ctx().at<IntroService>().IsRunning() && !IsSyncedDuringIntro(pMessage->GetOpcode()))
+    if (m_world.GetIntroService().IsRunning() && !IsSyncedDuringIntro(pMessage->GetOpcode()))
         return;
 
     m_messageHandlers[pMessage->GetOpcode()](pMessage);
@@ -242,7 +249,8 @@ void TransportService::OnDisconnected(EDisconnectReason aReason)
     if (m_isLobby)
     {
         m_isLobby = false;
-        m_world.GetOverlayService().GetOverlayApp()->ExecuteAsync("disconnect");
+        if (!m_world.GetSessionService().IsMeeting())
+            m_world.GetOverlayService().GetOverlayApp()->ExecuteAsync("disconnect");
         return;
     }
 

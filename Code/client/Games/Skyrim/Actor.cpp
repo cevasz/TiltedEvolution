@@ -1264,6 +1264,7 @@ void TP_MAKE_THISCALL(HookProcessTracking, Actor, float aDelta)
         return;
 
     TiltedPhoques::ThisCall(RealProcessTracking, apThis, aDelta);
+    World::Get().GetIntroService().ShareLook(apThis);
 }
 
 TP_THIS_FUNCTION(TAddDeathItems, void, Actor);

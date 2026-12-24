@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom, Subscription } from 'rxjs';
+import { fromFriendCode } from '../../models/friend-code';
 import { View } from '../../models/view.enum';
 import { ClientService } from '../../services/client.service';
 import { ErrorService } from '../../services/error.service';
@@ -37,11 +38,15 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
   public password = '';
   public savePassword = false;
   public hidePassword = true;
+  public showOptions = false;
 
   public connecting = false;
 
   /** From the main menu this leads to the intro, together with a friend. */
   readonly inMainMenu = this.client.mainMenuChange.getValue();
+
+  /** What friends type to add this player. */
+  readonly ownCode$ = this.client.ownCodeChange.asObservable();
 
   @Output() public done = new EventEmitter<void>();
 
@@ -106,7 +111,12 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
   }
 
   async connect(): Promise<void> {
-    const address = this.address.trim().match(/^(.+?)(?::([0-9]+))?$/);
+    const code = fromFriendCode(this.address);
+    // A single word can only be a code with a typo
+    const isTypo = !code && !/[.:]|^localhost$/.test(this.address.trim());
+    const address = isTypo
+      ? null
+      : (code ?? this.address.trim()).match(/^(.+?)(?::([0-9]+))?$/);
 
     if (!address) {
       this.sound.play(Sound.Fail);
@@ -129,11 +139,12 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
     }
 
     this.sound.play(Sound.Ok);
-    this.client.connect(
-      address[1],
-      address[2] ? Number.parseInt(address[2]) : 10578,
-      this.password,
-    );
+    const port = address[2] ? Number.parseInt(address[2]) : 10578;
+    if (this.password) {
+      this.client.connect(address[1], port, this.password);
+    } else {
+      this.client.meet(address[1], port);
+    }
   }
 
   public host(): void {
@@ -145,6 +156,7 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
 
   public join(friend: Friend): void {
     this.friendName = friend.name;
+    this.password = '';
     this.address = friend.address;
     this.connect();
   }

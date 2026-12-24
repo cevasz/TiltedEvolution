@@ -53,6 +53,9 @@ void TP_MAKE_THISCALL(HookShowSubtitle, SubtitleManager, TESObjectREFR* apSpeake
         World::Get().GetRunner().Trigger(event);
     }
 
+    if (isNpc)
+        apSubtitleText = World::Get().GetIntroService().AddressBoth(pActor, apSubtitleText);
+
     TiltedPhoques::ThisCall(RealShowSubtitle, apThis, apSpeaker, apSubtitleText, aIsInDialogue);
 }
 
