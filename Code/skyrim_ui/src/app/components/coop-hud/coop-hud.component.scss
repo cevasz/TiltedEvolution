@@ -26,7 +26,15 @@ p {
   bottom: 18vh;
   width: 30rem;
   margin-left: -15rem;
+  padding: 1.5rem 0;
   text-align: center;
+  // The fallen lie right behind the text
+  background: radial-gradient(
+    closest-side,
+    rgba(20, 23, 26, 0.85),
+    rgba(20, 23, 26, 0.6) 55%,
+    transparent
+  );
 }
 
 .fallen {
@@ -43,7 +51,6 @@ p {
 
 .give-up {
   margin-top: 0.8rem;
-  color: var(--ash);
 
   &.holding {
     color: var(--brass);
