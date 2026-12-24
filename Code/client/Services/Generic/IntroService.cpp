@@ -32,6 +32,8 @@ constexpr uint32_t cAliasCart = 117;
 
 // Someone further away than this isn't on their cart along with us
 constexpr float cMaxCartDistance = 8192.f;
+// What "tcl" sets on a reference
+constexpr uint32_t cCollisionsDisabled = 1 << 4;
 // How long climbing down from the cart takes
 constexpr double cLeaveCartTime = 6.0;
 constexpr double cJoinRetryTime = 10.0;
@@ -294,6 +296,9 @@ void IntroService::OnConnected(const ConnectedEvent&) noexcept
 
 bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) noexcept
 {
+    // The intro leads both players along the same marks. A body there stands in the way of everyone and the scene gets stuck
+    apActor->flags = m_running ? apActor->flags | cCollisionsDisabled : apActor->flags & ~cCollisionsDisabled;
+
     TESQuest* pQuest = m_running ? GetIntroQuest() : nullptr;
     const uint16_t cStage = pQuest ? pQuest->currentStage : 0;
 
