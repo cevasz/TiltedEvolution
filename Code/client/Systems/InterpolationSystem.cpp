@@ -7,6 +7,7 @@
 #include <Misc/MiddleProcess.h>
 
 #include <Games/References.h>
+#include <Services/IntroService.h>
 #include <World.h>
 
 namespace
@@ -96,7 +97,11 @@ void InterpolationSystem::Update(Actor* apActor, InterpolationComponent& aInterp
     if (!apActor)
         return;
 
-    apActor->ForcePosition(aInterpolationComponent.Position);
+    glm::vec3 shownPosition = aInterpolationComponent.Position;
+    if (apActor->GetExtension()->IsRemotePlayer())
+        shownPosition += World::Get().GetIntroService().GetSideStep(shownPosition, apActor->rotation.z);
+
+    apActor->ForcePosition(shownPosition);
     apActor->LoadAnimationVariables(second.Variables);
 
     if (apActor->currentProcess && apActor->currentProcess->middleProcess)

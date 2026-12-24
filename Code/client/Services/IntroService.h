@@ -34,6 +34,9 @@ struct IntroService
     // Keeps a remote player on the free seat of the local cart. Everyone's cart is a bit ahead or behind, so the
     // position they send would leave them floating next to it. Returns false when the actor isn't on the cart.
     bool HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) noexcept;
+    // The intro walks everyone along the same marks, which puts a friend's neck right in front of the camera.
+    // Gives how far to their right they have to be shown instead.
+    [[nodiscard]] glm::vec3 GetSideStep(const glm::vec3& acPosition, float aHeading) const noexcept;
     [[nodiscard]] bool IsHeldInCart(uint32_t aFormId) const noexcept { return m_passengerId != 0 && m_passengerId == aFormId; }
 
     // The prisoners on the cart wake up two people instead of one: gives the subtitle to show for a line, and has its

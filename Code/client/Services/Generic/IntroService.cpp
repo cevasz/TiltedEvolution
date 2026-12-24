@@ -27,6 +27,8 @@ constexpr uint32_t cIntroQuestId = 0x3372B;
 constexpr uint16_t cStageStarted = 10;
 constexpr uint16_t cStageOnCart = 12;
 constexpr uint16_t cStageLeavingCart = 54;
+// Fades to black and opens the character editor a second later
+constexpr uint16_t cStageEditor = 75;
 constexpr uint16_t cStageOutOfCave = 900;
 constexpr uint32_t cAliasCart = 117;
 
@@ -34,6 +36,8 @@ constexpr uint32_t cAliasCart = 117;
 constexpr float cMaxCartDistance = 8192.f;
 // What "tcl" sets on a reference
 constexpr uint32_t cCollisionsDisabled = 1 << 4;
+// Friends that would stand closer than this are shown a step to the side
+constexpr float cPersonalSpace = 75.f;
 // How long climbing down from the cart takes
 constexpr double cLeaveCartTime = 6.0;
 constexpr double cJoinRetryTime = 10.0;
@@ -225,8 +229,8 @@ void IntroService::OnUpdate(const UpdateEvent& acEvent) noexcept
             // Wear it before anyone gets to see this player
             m_hasBag = true;
             m_joinTimer = 1.0;
-            RunConsoleCommand(fmt::format("player.additem {:x} 1 1", cBagId).c_str());
-            RunConsoleCommand(fmt::format("player.equipitem {:x} 0 1", cBagId).c_str());
+            RunConsoleCommand(fmt::format("player.additem {:x} 1", cBagId).c_str());
+            RunConsoleCommand(fmt::format("player.equipitem {:x}", cBagId).c_str());
         }
         else
         {
@@ -240,7 +244,9 @@ void IntroService::OnUpdate(const UpdateEvent& acEvent) noexcept
     if (m_editorOpen && !cEditorOpen && m_transport.IsOnline())
         m_transport.Rejoin();
     m_editorOpen = cEditorOpen;
-    if (m_editorOpen)
+
+    // Before the editor opens: the world stands still behind it, and the bag would stay on
+    if (cStage >= cStageEditor)
         RemoveBag();
 }
 
@@ -250,7 +256,16 @@ void IntroService::RemoveBag() noexcept
         return;
 
     m_hasBag = false;
-    RunConsoleCommand(fmt::format("player.removeitem {:x} 1 1", cBagId).c_str());
+    RunConsoleCommand(fmt::format("player.removeitem {:x} 1", cBagId).c_str());
+}
+
+glm::vec3 IntroService::GetSideStep(const glm::vec3& acPosition, const float aHeading) const noexcept
+{
+    if (!m_running)
+        return {};
+
+    const float cDistance = glm::distance(acPosition, static_cast<const glm::vec3&>(PlayerCharacter::Get()->position));
+    return glm::vec3{std::cos(aHeading), -std::sin(aHeading), 0.f} * std::max(0.f, cPersonalSpace - cDistance);
 }
 
 const char* IntroService::AddressBoth(const Actor* apSpeaker, const char* apSubtitle) noexcept
@@ -344,7 +359,8 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
     // The animation graph takes a moment to load
     if (!m_isSeated)
     {
-        BSFixedString sitEvent("IdleCartPrisonerDIdle");
+        // Ralof's own. The graph knows no "IdleCartPrisonerDIdle", even though there is an idle for it
+        BSFixedString sitEvent("IdleCartPrisonerDSway");
         m_isSeated = apActor->SendAnimationEvent(&sitEvent);
         if (m_isSeated)
         {
