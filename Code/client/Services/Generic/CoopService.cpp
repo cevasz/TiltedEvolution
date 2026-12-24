@@ -6,6 +6,7 @@
 
 #include <Services/InputService.h>
 #include <Services/OverlayService.h>
+#include <Services/PapyrusService.h>
 #include <Services/QuestService.h>
 #include <Services/TransportService.h>
 
@@ -69,12 +70,7 @@ constexpr const char* cGestures[]{
 constexpr uint32_t cPickedGestures = 8;
 constexpr uint32_t cHelpGesture = 11;
 
-// From powerof3's CommonLibSSE (RE/T/TESValueForm.h, RE/T/TESWeightForm.h)
-struct ValueForm
-{
-    void* pVtable;
-    int32_t Value;
-};
+// From powerof3's CommonLibSSE (RE/T/TESWeightForm.h)
 struct WeightForm
 {
     void* pVtable;
@@ -98,9 +94,13 @@ CefRefPtr<CefDictionaryValue> ToCef(const uint32_t aId, const char* acpName, TES
     pItem->SetInt("id", static_cast<int>(aId));
     pItem->SetString("name", acpName);
     pItem->SetInt("type", apForm ? static_cast<int>(apForm->formType) : 0);
-    // Potions have neither of their own, the game adds them up from their effects
-    if (const auto* pValue = apForm ? reinterpret_cast<const ValueForm*>(Cast<TESValueForm>(apForm)) : nullptr)
-        pItem->SetInt("value", pValue->Value);
+    if (apForm)
+    {
+        // Potions have no value of their own, the game adds it up from their effects
+        using Form = TESForm;
+        PAPYRUS_FUNCTION(int32_t, Form, GetGoldValue);
+        pItem->SetInt("value", s_pGetGoldValue(apForm));
+    }
     if (const auto* pWeight = apForm ? reinterpret_cast<const WeightForm*>(Cast<TESWeightForm>(apForm)) : nullptr)
         pItem->SetDouble("weight", pWeight->Weight);
     pItem->SetInt("count", acItem.Count);
@@ -127,6 +127,8 @@ CoopService::CoopService(World& aWorld, entt::dispatcher& aDispatcher, Transport
 
 void CoopService::OnUpdate(const UpdateEvent& acEvent) noexcept
 {
+    RunSave();
+
     if (!m_transport.IsConnected())
         return;
 
@@ -238,6 +240,19 @@ void CoopService::RunScaling() noexcept
     m_damageFromEnemies = 1.f + cFriends * static_cast<float>(cSettings.EnemyDamage) / 100.f;
 }
 
+void CoopService::RunSave() noexcept
+{
+    const auto& cOverlay = m_world.GetOverlayService();
+    if (!m_isSaveNeeded || !m_deposits.empty() || cOverlay.GetActive() || !cOverlay.GetInGame())
+        return;
+
+    // The server keeps its side right away. Going back to an older save would double what was left in the stash, and lose
+    // what was taken out of it.
+    m_isSaveNeeded = false;
+    GLOBAL_PAPYRUS_FUNCTION(void, Game, RequestAutosave);
+    s_pRequestAutosave();
+}
+
 void CoopService::OpenStash() noexcept
 {
     if (!m_transport.IsConnected())
@@ -338,6 +353,7 @@ void CoopService::OnStash(const NotifyStash& acMessage) const noexcept
 void CoopService::OnStashTransfer(const NotifyStashTransfer& acMessage) noexcept
 {
     m_deposits.erase(acMessage.Token);
+    m_isSaveNeeded |= acMessage.IsAccepted;
 
     if (acMessage.Item.Count > 0)
         PlayerCharacter::Get()->AddOrRemoveItem(acMessage.Item);
@@ -819,6 +835,7 @@ void CoopService::OnGrave(const NotifyGrave& acMessage) noexcept
         {
             gold.Count = acMessage.Recovered;
             PlayerCharacter::Get()->AddOrRemoveItem(gold);
+            m_isSaveNeeded = true;
         }
     }
 

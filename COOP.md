@@ -42,6 +42,8 @@ uno se lleva su recompensa.
 - Se abre con F2. Guarda hasta 300 montones, con mejoras y encantamientos, y muestra quién dejó cada cosa.
 - Vive en el servidor (`campaign.dat`) y sobrevive entre sesiones. Los objetos se guardan por el nombre de su mod, así
   que cambiar el orden de carga no los corrompe.
+- Al cerrarlo tras mover algo, y al recuperar el oro perdido, la partida se guarda sola. Sin eso, volver a una partida
+  anterior duplicaba lo dejado y perdía lo recogido.
 - Se escribe en un archivo aparte y se sustituye de golpe. Si está dañado se aparta como `.damaged`, no se borra.
 
 ### Caer y levantar (`Gameplay:uReviveSeconds`, 25)

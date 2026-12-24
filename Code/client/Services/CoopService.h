@@ -97,6 +97,7 @@ private:
     void KneelOrStand(uint32_t aPlayerId, bool aIsDown) noexcept;
     void SendOwnItems() noexcept;
     void ShowDowned(uint32_t aPlayerId, uint32_t aSeconds) const noexcept;
+    void RunSave() noexcept;
     void ShowReviveProgress(double aProgress, bool aIsTogether) noexcept;
 
     World& m_world;
@@ -112,6 +113,8 @@ private:
     // Items on their way to the stash. They come back if the server never answers.
     Map<uint32_t, Inventory::Entry> m_deposits{};
     uint32_t m_nextToken = 1;
+    // Something moved between the player and what the server keeps
+    bool m_isSaveNeeded = false;
 
     bool m_isDown = false;
     bool m_wasRevived = false;

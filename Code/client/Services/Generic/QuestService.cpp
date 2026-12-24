@@ -232,6 +232,8 @@ void QuestService::OnStory(const NotifyStory& acMessage) noexcept
 void QuestService::CatchUp() noexcept
 {
     m_nextMissingStage = 0;
+    // Leaves time to read the announcement before the game covers it with its own
+    m_catchUpTime = std::chrono::steady_clock::now() + 4s;
     s_isCatchingUp = !m_missingStages.empty();
 }
 
