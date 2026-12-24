@@ -88,6 +88,17 @@ struct CpuRenderedOverlayApp final : OverlayApp
         apCommandLine->AppendSwitch("disable-gpu");
         apCommandLine->AppendSwitch("disable-gpu-compositing");
 
+        // A browser's own services, which a local page has no use for. They take about as much memory as the UI itself.
+        for (const char* cpSwitch : {"disable-background-networking", "disable-component-update", "disable-extensions", "disable-sync"})
+            apCommandLine->AppendSwitch(cpSwitch);
+
+        std::string disabledFeatures = apCommandLine->GetSwitchValue("disable-features").ToString();
+        if (!disabledFeatures.empty())
+            disabledFeatures += ',';
+        disabledFeatures += "OnDeviceModelPerformanceParams,OptimizationGuideModelExecution,OptimizationGuideOnDeviceModel,"
+                            "OptimizationHints,OptimizationTargetPrediction,SegmentationPlatform,SpareRendererForSitePerProcess";
+        apCommandLine->AppendSwitchWithValue("disable-features", disabledFeatures);
+
         spdlog::info("Overlay: CEF draws the UI on the CPU (disable-gpu, disable-gpu-compositing)");
     }
 };
@@ -186,6 +197,12 @@ void OverlayService::Render() noexcept
 
     RunMainMenuUpdates();
     InputService::KeepCaptured();
+
+    // The game goes on in the background for the sake of the others, but nobody needs it at full speed there
+    DWORD processId = 0;
+    GetWindowThreadProcessId(GetForegroundWindow(), &processId);
+    if (processId != GetCurrentProcessId())
+        Sleep(20);
 
     m_pOverlay->GetClient()->Render();
 }
