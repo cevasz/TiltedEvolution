@@ -9,6 +9,8 @@
 #include <Events/UpdateEvent.h>
 
 #include <Forms/TESQuest.h>
+#include <Camera/PlayerCamera.h>
+#include <Components.h>
 #include <Games/References.h>
 #include <AI/AIProcess.h>
 #include <Interface/ConsoleCommand.h>
@@ -18,6 +20,8 @@
 #include <NetImmerse/NiNode.h>
 #include <PlayerCharacter.h>
 #include <World.h>
+
+#include <numbers>
 
 namespace
 {
@@ -42,6 +46,8 @@ constexpr float cPersonalSpace = 75.f;
 // How long climbing down from the cart takes
 constexpr double cLeaveCartTime = 6.0;
 constexpr double cJoinRetryTime = 10.0;
+// For the bodies to settle on the cart, before measuring where they ended up
+constexpr double cSwapDelay = 1.5;
 
 // ExecutionHood, the sack that captives of the Dark Brotherhood wear over their heads
 constexpr uint32_t cBagId = 0x5A9DF;
@@ -136,8 +142,8 @@ void SetVehicle(Actor* apActor, TESObjectREFR* apVehicle) noexcept
 }
 
 // Has the cart carry the actor. Passengers all stand on its origin and their animation moves them to their seat, so the
-// game ties them to it without an offset. Tied again with one, this passenger sits like Ralof but next to him.
-void SeatOnCart(Actor* apActor, TESObjectREFR* apCart) noexcept
+// game ties them to it without an offset. Tied again with one they sit elsewhere, turned around on the other bench.
+void SeatOnCart(Actor* apActor, TESObjectREFR* apCart, const glm::vec3& acOffset, const bool aIsTurned) noexcept
 {
     NiNode* pBody = apActor->GetNiNode();
     NiNode* pCart = apCart->GetNiNode();
@@ -145,17 +151,37 @@ void SeatOnCart(Actor* apActor, TESObjectREFR* apCart) noexcept
         return;
 
     apActor->ForcePosition(apCart->position);
-    apActor->SetRotation(0.f, 0.f, apCart->rotation.z);
+    apActor->SetRotation(0.f, 0.f, apCart->rotation.z + (aIsTurned ? std::numbers::pi_v<float> : 0.f));
     SetVehicle(apActor, apCart);
 
     using TTie = void*(const BSPointerHandle<TESObjectREFR>*, NiNode*, const BSPointerHandle<TESObjectREFR>*, NiNode*, const NiTransform*, bool);
     POINTER_SKYRIMSE(TTie, s_tie, 20319);
 
     NiTransform seat;
-    seat.Translation = cFreeSeat;
+    seat.Translation = acOffset;
+    if (aIsTurned)
+        seat.Rotation[0][0] = seat.Rotation[1][1] = -1.f;
     const auto cActorHandle = apActor->GetHandle();
     const auto cCartHandle = apCart->GetHandle();
     s_tie.Get()(&cActorHandle, pBody, &cCartHandle, pCart, &seat, true);
+}
+
+glm::vec3 GetPositionOnCart(TESObjectREFR* apCart, const NiPoint3& acWorldPosition) noexcept
+{
+    const NiNode* pCart = apCart->GetNiNode();
+    const glm::vec3 cOffset = static_cast<const glm::vec3&>(acWorldPosition) - static_cast<const glm::vec3&>(pCart->worldPosition);
+
+    // The inverse of a rotation is its transpose
+    glm::vec3 result{};
+    for (int row = 0; row < 3; ++row)
+        for (int column = 0; column < 3; ++column)
+            result[column] += pCart->worldRotation[row][column] * cOffset[row];
+    return result;
+}
+
+glm::vec3 TurnAround(const glm::vec3& acPosition) noexcept
+{
+    return {-acPosition.x, -acPosition.y, 0.f};
 }
 } // namespace
 
@@ -307,6 +333,46 @@ void IntroService::OnConnected(const ConnectedEvent&) noexcept
     m_joinPending = false;
 }
 
+bool IntroService::IsGuestOf(const Actor* apFriend) const noexcept
+{
+    auto view = m_world.view<FormIdComponent, PlayerComponent, RemoteComponent>();
+    for (const auto entity : view)
+    {
+        if (view.get<FormIdComponent>(entity).Id == apFriend->formID)
+            return m_transport.GetLocalPlayerId() > view.get<PlayerComponent>(entity).Id;
+    }
+
+    return false;
+}
+
+void IntroService::SeatFriend(Actor* apFriend, TESObjectREFR* apCart) const noexcept
+{
+    SeatOnCart(apFriend, apCart, m_isSwapped ? m_friendSeat : cFreeSeat, m_isSwapped);
+}
+
+void IntroService::SwapSeats(Actor* apFriend, TESObjectREFR* apCart) noexcept
+{
+    BSFixedString headName("NPC Head [Head]");
+    const NiAVObject* pHead = apFriend->GetNiNode()->GetByName(headName);
+    const NiNode* pCamera = PlayerCamera::Get()->cameraRoot.object;
+    if (!pHead || !pCamera)
+        return;
+
+    const glm::vec3 cFriend = GetPositionOnCart(apCart, pHead->worldPosition);
+    const glm::vec3 cPlayer = GetPositionOnCart(apCart, pCamera->worldPosition);
+    spdlog::info("On the cart, friend: ({:.1f}, {:.1f}, {:.1f}), player: ({:.1f}, {:.1f}, {:.1f})", cFriend.x, cFriend.y, cFriend.z, cPlayer.x, cPlayer.y, cPlayer.z);
+
+    // Each one turned around, and from there moved to where the other one was
+    glm::vec3 playerSeat = cFriend - TurnAround(cPlayer);
+    m_friendSeat = cPlayer - TurnAround(cFriend - cFreeSeat);
+    playerSeat.z = m_friendSeat.z = 0.f;
+
+    m_isSwapped = true;
+    SeatOnCart(PlayerCharacter::Get(), apCart, playerSeat, true);
+    SeatFriend(apFriend, apCart);
+    spdlog::info("Swapped seats with the friend");
+}
+
 bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) noexcept
 {
     // The intro leads both players along the same marks. A body there stands in the way of everyone and the scene gets stuck
@@ -322,6 +388,15 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
 
         if (m_running && m_leaveTimer == 0.0)
         {
+            // Everyone climbs down from their own seat. The scripts only play the animation by now, the cart lets go later
+            TESObjectREFR* pCart = m_isSwapped ? pQuest->GetAliasedRef(cAliasCart) : nullptr;
+            m_isSwapped = false;
+            if (pCart && pCart->GetNiNode())
+            {
+                SeatOnCart(PlayerCharacter::Get(), pCart, {}, false);
+                SeatFriend(apActor, pCart);
+            }
+
             BSFixedString exitEvent("IdleCartPrisonerDExit");
             apActor->SendAnimationEvent(&exitEvent);
         }
@@ -351,6 +426,7 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
 
         m_passengerId = apActor->formID;
         m_isSeated = false;
+        m_isSwapped = false;
         m_leaveTimer = 0.0;
     }
 
@@ -362,12 +438,17 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
         m_isSeated = apActor->SendAnimationEvent(&sitEvent);
         if (m_isSeated)
         {
-            SeatOnCart(apActor, pCart);
+            m_seatTimer = 0.0;
+            SeatFriend(apActor, pCart);
             spdlog::info("Remote player {:X} takes the free seat on the cart", m_passengerId);
         }
     }
     else if (glm::distance(static_cast<const glm::vec3&>(apActor->position), static_cast<const glm::vec3&>(pCart->position)) > cMaxPassengerLag)
-        SeatOnCart(apActor, pCart);
+        SeatFriend(apActor, pCart);
+
+    m_seatTimer += m_delta;
+    if (m_isSeated && !m_isSwapped && m_seatTimer >= cSwapDelay && IsGuestOf(apActor))
+        SwapSeats(apActor, pCart);
 
     return true;
 }

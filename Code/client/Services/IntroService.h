@@ -5,6 +5,7 @@ struct Actor;
 struct TransportService;
 struct UpdateEvent;
 struct ConnectedEvent;
+struct TESObjectREFR;
 
 /**
  * @brief Lets friends live through the game's intro together.
@@ -51,6 +52,12 @@ protected:
 private:
     void RemoveBag() noexcept;
 
+    // Everyone's own game puts them on the player's seat. For them to see each other from where the other one sees them,
+    // one of the two has to sit on the friend's seat instead.
+    void SwapSeats(Actor* apFriend, TESObjectREFR* apCart) noexcept;
+    void SeatFriend(Actor* apFriend, TESObjectREFR* apCart) const noexcept;
+    [[nodiscard]] bool IsGuestOf(const Actor* apFriend) const noexcept;
+
     World& m_world;
     TransportService& m_transport;
 
@@ -64,6 +71,10 @@ private:
 
     uint32_t m_passengerId = 0;
     bool m_isSeated = false;
+    double m_seatTimer = 0.0;
+    bool m_isSwapped = false;
+    // Where the friend is tied to the cart after swapping
+    glm::vec3 m_friendSeat{};
     double m_leaveTimer = 0.0;
     double m_delta = 0.0;
 
