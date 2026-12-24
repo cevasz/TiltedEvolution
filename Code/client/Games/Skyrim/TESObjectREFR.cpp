@@ -876,10 +876,13 @@ int32_t TESObjectREFR::TakeItem(const Inventory::Entry& acEntry) noexcept
     if (!pObject)
         return 0;
 
+    // Apart from the loop below, MSVC doesn't compile a lambda in the range of a loop in a lambda
+    const auto cIsObject = [pObject](TESForm& aForm) { return &aForm == pObject; };
     const auto cCountAll = [&]
     {
         int32_t count = 0;
-        for (const auto& entry : GetInventory([pObject](TESForm& aForm) { return &aForm == pObject; }).Entries)
+        const Inventory cInventory = GetInventory(cIsObject);
+        for (const auto& entry : cInventory.Entries)
         {
             if (entry.CanBeMerged(acEntry))
                 count += entry.Count;
