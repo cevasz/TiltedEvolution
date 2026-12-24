@@ -2,50 +2,38 @@
 
 #include <Services/HostService.h>
 
-#ifndef _WINSOCKAPI_
-#include <winsock2.h>
-#endif
+// Its header doesn't go along with the first version of Winsock, which the precompiled header comes with
+#pragma comment(lib, "iphlpapi.lib")
+extern "C" DWORD WINAPI GetExtendedUdpTable(void* apTable, DWORD* apSize, BOOL aOrder, ULONG aFamily, int aTableClass, ULONG aReserved);
 
 namespace
 {
-// Two servers can share the port without an error, and then each one gets a part of the players
+// Two servers can share the port without an error, and then each one gets a part of the players.
+// Looked up instead of tried out: a game that listens on a port has Windows ask about the firewall.
 bool IsServerPortTaken() noexcept
 {
-    WSADATA data;
-    if (WSAStartup(MAKEWORD(2, 2), &data) != 0)
-        return false;
+    constexpr uint16_t cPort = 10578;
+    constexpr int cUdpTableBasic = 0;
 
-    bool isTaken = false;
-    // The server listens on IPv4 and IPv6 at once, only a socket that does the same notices it. These have no names in
-    // the first version of Winsock, which the precompiled header comes with.
-    constexpr int cAfInet6 = 23;
-    constexpr int cIpProtoIpv6 = 41;
-    constexpr int cIpv6Only = 27;
-    constexpr int cExclusiveAddressUse = ~SO_REUSEADDR;
-    struct Address
+    // The size of a row in DWORDs, the port is the last one of them
+    for (const auto& [cFamily, cRowSize] : {std::pair<ULONG, size_t>{2, 2}, std::pair<ULONG, size_t>{23, 6}})
     {
-        uint16_t Family;
-        uint16_t Port;
-        uint32_t Rest[6];
-    };
-    static_assert(sizeof(Address) == 28);
+        DWORD size = 0;
+        GetExtendedUdpTable(nullptr, &size, FALSE, cFamily, cUdpTableBasic, 0);
+        // Some more in case a port was opened in between
+        size += 1024;
+        std::vector<DWORD> table(size / sizeof(DWORD) + 1);
+        if (GetExtendedUdpTable(table.data(), &size, FALSE, cFamily, cUdpTableBasic, 0) != NO_ERROR)
+            continue;
 
-    const SOCKET cSocket = socket(cAfInet6, SOCK_DGRAM, IPPROTO_UDP);
-    if (cSocket != INVALID_SOCKET)
-    {
-        const int cNo = 0;
-        const int cYes = 1;
-        setsockopt(cSocket, cIpProtoIpv6, cIpv6Only, reinterpret_cast<const char*>(&cNo), sizeof(cNo));
-        setsockopt(cSocket, SOL_SOCKET, cExclusiveAddressUse, reinterpret_cast<const char*>(&cYes), sizeof(cYes));
-
-        const Address cAddress{cAfInet6, htons(10578)};
-        if (bind(cSocket, reinterpret_cast<const sockaddr*>(&cAddress), sizeof(cAddress)) != 0)
-            isTaken = WSAGetLastError() == WSAEADDRINUSE || WSAGetLastError() == WSAEACCES;
-        closesocket(cSocket);
+        for (size_t i = 0; i < table[0]; ++i)
+        {
+            if (_byteswap_ushort(static_cast<uint16_t>(table[(i + 1) * cRowSize])) == cPort)
+                return true;
+        }
     }
 
-    WSACleanup();
-    return isTaken;
+    return false;
 }
 } // namespace
 
