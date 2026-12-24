@@ -329,6 +329,13 @@ void OverlayService::RunMainMenuUpdates() noexcept
 
     m_inMainMenu = cInMainMenu;
 
+    if (wchar_t locale[LOCALE_NAME_MAX_LENGTH]; GetUserDefaultLocaleName(locale, LOCALE_NAME_MAX_LENGTH))
+    {
+        auto pLanguage = CefListValue::Create();
+        pLanguage->SetString(0, locale);
+        m_pOverlay->ExecuteAsync("systemLanguage", pLanguage);
+    }
+
     auto pArguments = CefListValue::Create();
     pArguments->SetBool(0, m_inMainMenu);
     m_pOverlay->ExecuteAsync("mainMenu", pArguments);

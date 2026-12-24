@@ -162,4 +162,17 @@ export class SettingService {
       translocoService.setActiveLang(lang),
     );
   }
+
+  /** Follow the system's language (es-CO, zh-CN...) until the player picks one. */
+  public useSystemLanguage(locale: string): void {
+    if (this.storeService.get('language', null) !== null) {
+      return;
+    }
+    const language = this.languageValues.find(
+      lang => lang === locale || lang === locale.split('-')[0],
+    );
+    if (language) {
+      this.settings.language.next(language);
+    }
+  }
 }

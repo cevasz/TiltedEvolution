@@ -123,6 +123,9 @@ interface SkyrimTogether {
   /** Add listener to when the game enters or leaves its main menu. */
   on(event: 'mainMenu', callback: (inMainMenu: boolean) => void): void;
 
+  /** Add listener to the system's language, sent before the main menu shows. */
+  on(event: 'systemLanguage', callback: (locale: string) => void): void;
+
   /** Add listener to when the game wants the connect window open. */
   on(event: 'openConnect', callback: () => void): void;
 
@@ -256,7 +259,7 @@ interface SkyrimTogether {
   ): void;
 
   off(
-    event: 'mainMenu' | 'openConnect' | 'hostAddress',
+    event: 'mainMenu' | 'systemLanguage' | 'openConnect' | 'hostAddress',
     callback?: () => void,
   ): void;
 

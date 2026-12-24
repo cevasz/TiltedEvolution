@@ -8,6 +8,7 @@ import { Player } from '../models/player';
 import { ChatService } from './chat.service';
 import { ErrorEvents, ErrorService } from './error.service';
 import { LoadingService } from './loading.service';
+import { SettingService } from './setting.service';
 
 /** Client game service. */
 @Injectable({
@@ -126,6 +127,7 @@ export class ClientService implements OnDestroy {
     private readonly loadingService: LoadingService,
     private readonly translocoService: TranslocoService,
     private readonly chatService: ChatService,
+    private readonly settingService: SettingService,
   ) {
     skyrimtogether.on('init', this.onInit.bind(this));
     skyrimtogether.on('activate', this.onActivate.bind(this));
@@ -135,6 +137,9 @@ export class ClientService implements OnDestroy {
     skyrimtogether.on('openingMenu', this.onOpeningMenu.bind(this));
     skyrimtogether.on('mainMenu', state =>
       this.zone.run(() => this.mainMenuChange.next(state)),
+    );
+    skyrimtogether.on('systemLanguage', locale =>
+      this.zone.run(() => this.settingService.useSystemLanguage(locale)),
     );
     skyrimtogether.on('openConnect', () =>
       this.zone.run(() => this.openConnectChange.next()),
@@ -185,6 +190,7 @@ export class ClientService implements OnDestroy {
     skyrimtogether.off('activate');
     skyrimtogether.off('deactivate');
     skyrimtogether.off('mainMenu');
+    skyrimtogether.off('systemLanguage');
     skyrimtogether.off('openConnect');
     skyrimtogether.off('hostAddress');
     skyrimtogether.off('enterGame');
