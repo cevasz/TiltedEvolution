@@ -54,7 +54,6 @@ private:
 
     // Everyone's own game puts them on the player's seat. For them to see each other from where the other one sees them,
     // one of the two has to sit on the friend's seat instead.
-    void SwapSeats(Actor* apFriend, TESObjectREFR* apCart) noexcept;
     void SeatFriend(Actor* apFriend, TESObjectREFR* apCart) const noexcept;
     [[nodiscard]] bool IsGuestOf(const Actor* apFriend) const noexcept;
 
@@ -73,8 +72,6 @@ private:
     bool m_isSeated = false;
     double m_seatTimer = 0.0;
     bool m_isSwapped = false;
-    // Where the friend is tied to the cart after swapping
-    glm::vec3 m_friendSeat{};
     double m_leaveTimer = 0.0;
     double m_delta = 0.0;
 

@@ -9,7 +9,6 @@
 #include <Events/UpdateEvent.h>
 
 #include <Forms/TESQuest.h>
-#include <Camera/PlayerCamera.h>
 #include <Components.h>
 #include <Games/References.h>
 #include <AI/AIProcess.h>
@@ -46,7 +45,7 @@ constexpr float cPersonalSpace = 75.f;
 // How long climbing down from the cart takes
 constexpr double cLeaveCartTime = 6.0;
 constexpr double cJoinRetryTime = 10.0;
-// For the bodies to settle on the cart, before measuring where they ended up
+// For the scripts to seat everyone first, all of it happens before the screen fades in
 constexpr double cSwapDelay = 1.5;
 
 // ExecutionHood, the sack that captives of the Dark Brotherhood wear over their heads
@@ -132,6 +131,10 @@ static_assert(sizeof(NiTransform) == 0x34);
 
 // Along the cart, from Ralof's seat to the middle between him and Lokir
 constexpr glm::vec3 cFreeSeat{0.f, -48.f, 0.f};
+// The guest and the host trade places, each turned around to the other bench. From where they sit otherwise on the cart:
+// the player's eyes at (-38, -107) and the friend's head at (23, -118)
+constexpr glm::vec3 cGuestSeat{-15.f, -226.f, 0.f};
+constexpr glm::vec3 cHostSeat{-15.f, -178.f, 0.f};
 
 // What the scripts of the intro call for its passengers
 void SetVehicle(Actor* apActor, TESObjectREFR* apVehicle) noexcept
@@ -164,24 +167,6 @@ void SeatOnCart(Actor* apActor, TESObjectREFR* apCart, const glm::vec3& acOffset
     const auto cActorHandle = apActor->GetHandle();
     const auto cCartHandle = apCart->GetHandle();
     s_tie.Get()(&cActorHandle, pBody, &cCartHandle, pCart, &seat, true);
-}
-
-glm::vec3 GetPositionOnCart(TESObjectREFR* apCart, const NiPoint3& acWorldPosition) noexcept
-{
-    const NiNode* pCart = apCart->GetNiNode();
-    const glm::vec3 cOffset = static_cast<const glm::vec3&>(acWorldPosition) - static_cast<const glm::vec3&>(pCart->worldPosition);
-
-    // The inverse of a rotation is its transpose
-    glm::vec3 result{};
-    for (int row = 0; row < 3; ++row)
-        for (int column = 0; column < 3; ++column)
-            result[column] += pCart->worldRotation[row][column] * cOffset[row];
-    return result;
-}
-
-glm::vec3 TurnAround(const glm::vec3& acPosition) noexcept
-{
-    return {-acPosition.x, -acPosition.y, 0.f};
 }
 } // namespace
 
@@ -347,30 +332,7 @@ bool IntroService::IsGuestOf(const Actor* apFriend) const noexcept
 
 void IntroService::SeatFriend(Actor* apFriend, TESObjectREFR* apCart) const noexcept
 {
-    SeatOnCart(apFriend, apCart, m_isSwapped ? m_friendSeat : cFreeSeat, m_isSwapped);
-}
-
-void IntroService::SwapSeats(Actor* apFriend, TESObjectREFR* apCart) noexcept
-{
-    BSFixedString headName("NPC Head [Head]");
-    const NiAVObject* pHead = apFriend->GetNiNode()->GetByName(headName);
-    const NiNode* pCamera = PlayerCamera::Get()->cameraRoot.object;
-    if (!pHead || !pCamera)
-        return;
-
-    const glm::vec3 cFriend = GetPositionOnCart(apCart, pHead->worldPosition);
-    const glm::vec3 cPlayer = GetPositionOnCart(apCart, pCamera->worldPosition);
-    spdlog::info("On the cart, friend: ({:.1f}, {:.1f}, {:.1f}), player: ({:.1f}, {:.1f}, {:.1f})", cFriend.x, cFriend.y, cFriend.z, cPlayer.x, cPlayer.y, cPlayer.z);
-
-    // Each one turned around, and from there moved to where the other one was
-    glm::vec3 playerSeat = cFriend - TurnAround(cPlayer);
-    m_friendSeat = cPlayer - TurnAround(cFriend - cFreeSeat);
-    playerSeat.z = m_friendSeat.z = 0.f;
-
-    m_isSwapped = true;
-    SeatOnCart(PlayerCharacter::Get(), apCart, playerSeat, true);
-    SeatFriend(apFriend, apCart);
-    spdlog::info("Swapped seats with the friend");
+    SeatOnCart(apFriend, apCart, m_isSwapped ? cHostSeat : cFreeSeat, m_isSwapped);
 }
 
 bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) noexcept
@@ -448,7 +410,12 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
 
     m_seatTimer += m_delta;
     if (m_isSeated && !m_isSwapped && m_seatTimer >= cSwapDelay && IsGuestOf(apActor))
-        SwapSeats(apActor, pCart);
+    {
+        m_isSwapped = true;
+        SeatOnCart(PlayerCharacter::Get(), pCart, cGuestSeat, true);
+        SeatFriend(apActor, pCart);
+        spdlog::info("Swapped seats with the friend");
+    }
 
     return true;
 }
