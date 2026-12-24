@@ -222,7 +222,8 @@
           "TITLE": "Tu oro te espera",
           "TEXT": "Queda donde caíste. Si mueres otra vez antes de recogerlo, se pierde para siempre."
         }
-      }
+      },
+      "HOLD_TO_GIVE_UP": "Mantenla pulsada para rendirte"
     }
   },
   "SERVICE": {

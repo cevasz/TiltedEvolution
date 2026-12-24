@@ -228,7 +228,8 @@
           "TITLE": "Your gold awaits",
           "TEXT": "It lies where you fell. Die again before picking it up and it's gone for good."
         }
-      }
+      },
+      "HOLD_TO_GIVE_UP": "Hold it to give up"
     }
   },
   "SERVICE": {

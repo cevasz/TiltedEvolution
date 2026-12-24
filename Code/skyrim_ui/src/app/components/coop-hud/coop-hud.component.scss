@@ -41,6 +41,15 @@ p {
   }
 }
 
+.give-up {
+  margin-top: 0.8rem;
+  color: var(--ash);
+
+  &.holding {
+    color: var(--brass);
+  }
+}
+
 // More than one fallen friend, one above the other
 .friend-fallen + .friend-fallen {
   bottom: calc(18vh + 6rem);
@@ -57,7 +66,7 @@ kbd {
   margin-right: 0.3rem;
   padding: 0.25rem 0.4rem;
   text-align: center;
-  border: 2px solid var(--bone);
+  border: 2px solid currentColor;
   border-radius: 4px;
 }
 

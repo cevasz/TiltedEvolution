@@ -3,6 +3,9 @@
     <p class="title">{{ 'COMPONENT.COOP_HUD.YOU_FELL' | transloco }}</p>
     <p class="seconds">{{ ownSeconds }}</p>
     <p>{{ 'COMPONENT.COOP_HUD.WAIT_FOR_HELP' | transloco }}</p>
+    <p class="give-up" [class.holding]="reviving$ | async">
+      <kbd>E</kbd> {{ 'COMPONENT.COOP_HUD.HOLD_TO_GIVE_UP' | transloco }}
+    </p>
   </div>
 } @else {
   @if (reviving$ | async) {
