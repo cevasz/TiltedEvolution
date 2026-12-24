@@ -179,7 +179,7 @@ void QuestService::OnPartyInfo(const NotifyPartyInfo& acMessage) noexcept
 
 void QuestService::OnStory(const NotifyStory& acMessage) noexcept
 {
-    if (m_isCatchingUp || m_world.GetIntroService().IsRunning())
+    if (s_isCatchingUp || m_world.GetIntroService().IsRunning())
         return;
 
     struct Missing
@@ -232,12 +232,12 @@ void QuestService::OnStory(const NotifyStory& acMessage) noexcept
 void QuestService::CatchUp() noexcept
 {
     m_nextMissingStage = 0;
-    m_isCatchingUp = !m_missingStages.empty();
+    s_isCatchingUp = !m_missingStages.empty();
 }
 
 void QuestService::RunCatchUp() noexcept
 {
-    if (!m_isCatchingUp)
+    if (!s_isCatchingUp)
         return;
 
     // A stage's scripts take a moment, and the next stage may build on them
@@ -252,7 +252,7 @@ void QuestService::RunCatchUp() noexcept
         {
             spdlog::info("Caught up with the story");
             m_missingStages.clear();
-            m_isCatchingUp = false;
+            s_isCatchingUp = false;
         }
         return;
     }
@@ -273,7 +273,7 @@ void QuestService::RunCatchUp() noexcept
 BSTEventResult QuestService::OnEvent(const TESQuestStartStopEvent* apEvent, const EventDispatcher<TESQuestStartStopEvent>*)
 {
     // The others are already past what comes up while catching up
-    if (ScopedQuestOverride::IsOverriden() || m_isCatchingUp)
+    if (ScopedQuestOverride::IsOverriden() || s_isCatchingUp)
         return BSTEventResult::kOk;
 
     // The quest only failed to start here (e.g. a required alias didn't fill), others may be running it
@@ -333,7 +333,7 @@ BSTEventResult QuestService::OnEvent(const TESQuestStartStopEvent* apEvent, cons
 BSTEventResult QuestService::OnEvent(const TESQuestStageEvent* apEvent, const EventDispatcher<TESQuestStageEvent>*)
 {
     // The others are already past what comes up while catching up
-    if (ScopedQuestOverride::IsOverriden() || m_isCatchingUp)
+    if (ScopedQuestOverride::IsOverriden() || s_isCatchingUp)
         return BSTEventResult::kOk;
 
     if (!m_world.Get().GetPartyService().IsInParty())

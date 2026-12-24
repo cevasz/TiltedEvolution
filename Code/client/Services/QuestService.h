@@ -55,6 +55,7 @@ public:
 
     // Runs the stages of the last friend found to be further in the story
     void CatchUp() noexcept;
+    [[nodiscard]] static bool IsCatchingUp() noexcept { return s_isCatchingUp; }
 
     struct HeldStages
     {
@@ -102,7 +103,7 @@ private:
     size_t m_nextMissingStage = 0;
     std::chrono::steady_clock::time_point m_catchUpTime{};
     // Quest events also come from script threads
-    std::atomic<bool> m_isCatchingUp = false;
+    static inline std::atomic<bool> s_isCatchingUp = false;
     Vector<uint32_t> m_knownMembers{};
 
     entt::scoped_connection m_joinedConnection;

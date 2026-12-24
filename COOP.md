@@ -31,6 +31,7 @@ uno se lleva su recompensa.
 - Al reunirse, cada juego cuenta por dónde va. A quien esté por detrás se le ofrece ponerse al día (Y acepta, N rechaza,
   60 segundos): se ejecutan en orden las etapas que le faltan de la historia principal, las expansiones y los gremios.
 - Quedan fuera la introducción de Helgen, los encargos aleatorios, la guerra civil y las misiones secundarias.
+- Los logros de Steam y Epic funcionan aunque haya mods. Ponerse al día no da ninguno: son para quien juega esa parte.
 - Que un rezagado empiece una misión no se la reinicia a quien ya la terminó.
 
 ### Botín propio (`Gameplay:bPersonalLoot`, activado)
