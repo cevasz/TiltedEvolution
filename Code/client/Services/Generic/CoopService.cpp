@@ -579,6 +579,9 @@ void CoopService::RunRevive(const double aDelta) noexcept
 
     // They get up in a moment, holding the key for longer doesn't start over
     m_downedPlayers.erase(closest);
+    // Neither does letting go of it start a conversation
+    m_isKeyUsed = true;
+    PlayerControls::GetInstance()->SetActivateEnabled(false);
     auto pArguments = CefListValue::Create();
     pArguments->SetInt(0, static_cast<int>(closest));
     Execute("helpedUp", pArguments);
