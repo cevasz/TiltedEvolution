@@ -33,6 +33,7 @@ import { PopupComponent } from './components/popup/popup.component';
 import { RootComponent } from './components/root/root.component';
 import { ServerListComponent } from './components/server-list/server-list.component';
 import { SettingsComponent } from './components/settings/settings.component';
+import { StartComponent } from './components/start/start.component';
 import { ToggleComponent } from './components/toggle/toggle.component';
 import { WindowComponent } from './components/window/window.component';
 import { HealthDirective } from './directives/health.directive';
@@ -74,6 +75,7 @@ import { TranslocoRootModule } from './transloco-root.module';
     RootComponent,
     ServerListComponent,
     SettingsComponent,
+    StartComponent,
     ToggleComponent,
     WindowComponent,
     CheckboxDirective,

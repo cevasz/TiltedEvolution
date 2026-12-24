@@ -1,6 +1,5 @@
 {
   "INFO": "DO NOT MODIFY THIS FILE! USE THE overwrite.json FILE TO TRANSLATE THE UI!",
-
   "COMPONENT": {
     "CHAT": {
       "SEND": "Enviar",
@@ -22,7 +21,12 @@
         "CONNECTION": "No se ha podido conectar con el servidor especificado. Asegúrate de haber introducido la dirección correctamente y de no tener problemas de conexión.",
         "VERSION_MISMATCH": "No puedes conectarte al servidor ya que no posees la misma versión de Skyrim Together que el servidor.",
         "INVALID_ADDRESS": "La dirección tiene un formato no válido."
-      }
+      },
+      "HOST": "Abrir partida",
+      "HOST_INFO": "Tus amigos podrán unirse a ti.",
+      "JOIN": "Unirse a un amigo",
+      "FORGET": "Olvidar",
+      "FRIEND_NAME": "Nombre del amigo, para recordarlo (opcional)"
     },
     "DISCONNECT": {
       "PROMPT": "¿Seguro que quieres desconectarte?",
@@ -84,7 +88,8 @@
       "RECONNECT": "Reconectar",
       "PLAYER_MANAGER": "Gestionar jugadores",
       "SETTINGS": "Parámetros",
-      "CONNECTION_IN_PROGRESS": "Conexión en progreso..."
+      "CONNECTION_IN_PROGRESS": "Conexión en progreso...",
+      "HOST_ADDRESS": "Tus amigos se unen con"
     },
     "SERVER_LIST": {
       "SEARCH": "Buscar...",
@@ -134,6 +139,13 @@
         "XL": "Extra grande"
       },
       "BACK": "Atrás"
+    },
+    "START": {
+      "TITLE": "Jugar en compañía",
+      "NEW_CHARACTER": "Personaje nuevo",
+      "NEW_CHARACTER_INFO": "Crea tu personaje y empieza en Carrera Blanca, sin la introducción de Helgen.",
+      "CONTINUE": "Seguir con un personaje guardado",
+      "CONTINUE_INFO": "Cierra esta ventana. Usa Continuar o Cargar en el menú del juego y pulsa F2 para conectarte."
     }
   },
   "SERVICE": {

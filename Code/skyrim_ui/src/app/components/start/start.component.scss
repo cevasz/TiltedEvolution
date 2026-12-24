@@ -1,0 +1,17 @@
+@use 'mixins/gapped-vertical';
+
+@use 'env';
+
+:host {
+  @include gapped-vertical.gapped-vertical(env.$size-gap);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+p {
+  line-height: env.$size-line;
+  opacity: 0.7;
+}

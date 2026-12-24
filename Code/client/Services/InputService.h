@@ -15,5 +15,8 @@ struct InputService
     // Gives the keyboard and mouse to the UI, or back to the game. Use this instead of DInputHook::SetEnabled.
     static void SetCaptured(bool aCaptured) noexcept;
 
+    // Opens or closes the UI, along with its cursor and input. Call it from the main thread.
+    static void SetUIActive(bool aActive) noexcept;
+
     TP_NOCOPYMOVE(InputService);
 };

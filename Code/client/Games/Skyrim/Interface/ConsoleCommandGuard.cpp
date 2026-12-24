@@ -1,6 +1,7 @@
 #include <TiltedOnlinePCH.h>
 
 #include <World.h>
+#include <Interface/ConsoleCommand.h>
 #include <Interface/IMenu.h>
 
 // Refuses typed console commands while connected to a server with Gameplay:bAllowConsoleCommands off.
@@ -86,6 +87,21 @@ bool AreTypedCommandsBlocked() noexcept
 
 using TExecuteCommand = void(const FxDelegateArgs* apArgs);
 static TExecuteCommand* RealExecuteCommand = nullptr;
+
+void RunConsoleCommand(const char* acpCommand) noexcept
+{
+    // The callback only reads the typed line, and copies it into the script it queues
+    GFxValue line{};
+    line.type = GFxValue::kString;
+    line.value.pString = acpCommand;
+
+    FxDelegateArgs args{};
+    args.pArgs = &line;
+    args.numArgs = 1;
+
+    spdlog::info("Running console command: {}", acpCommand);
+    RealExecuteCommand(&args);
+}
 
 static void HookExecuteCommand(const FxDelegateArgs* apArgs)
 {

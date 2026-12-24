@@ -23,7 +23,12 @@
         "CONNECTION": "Could not connect to the specified server. Please make sure you've entered the correct address and that you're not experiencing network issues",
         "VERSION_MISMATCH": "You cannot connect to the server because it does not have the same version of Skyrim Together as you.",
         "INVALID_ADDRESS": "The address is of invalid format."
-      }
+      },
+      "HOST": "Host a game",
+      "HOST_INFO": "Your friends will be able to join you.",
+      "JOIN": "Join a friend",
+      "FORGET": "Forget",
+      "FRIEND_NAME": "Friend's name, to remember them (optional)"
     },
     "DISCONNECT": {
       "PROMPT": "Are you sure you want to disconnect?",
@@ -88,7 +93,8 @@
       "RECONNECT": "Reconnect",
       "PLAYER_MANAGER": "Player Manager",
       "SETTINGS": "Settings",
-      "CONNECTION_IN_PROGRESS": "Connection in progress..."
+      "CONNECTION_IN_PROGRESS": "Connection in progress...",
+      "HOST_ADDRESS": "Friends join you at"
     },
     "SERVER_LIST": {
       "SEARCH": "Search...",
@@ -145,6 +151,13 @@
         "XL": "Extra Large"
       },
       "BACK": "Back"
+    },
+    "START": {
+      "TITLE": "Play together",
+      "NEW_CHARACTER": "New character",
+      "NEW_CHARACTER_INFO": "Create your character and start in Whiterun, without the Helgen intro.",
+      "CONTINUE": "Continue with a saved character",
+      "CONTINUE_INFO": "Closes this window. Use the game's Continue or Load, then press F2 to connect."
     }
   },
   "SERVICE": {

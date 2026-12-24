@@ -55,6 +55,14 @@ struct OverlayService
 
     void SetInGame(bool aInGame) noexcept;
     [[nodiscard]] bool GetInGame() const noexcept;
+    // The UI can be opened in the game and in the game's main menu
+    [[nodiscard]] bool CanBeActive() const noexcept { return m_inGame || m_inMainMenu; }
+
+    // The web page is loaded and listening for events
+    void SetReady() noexcept { m_ready = true; }
+
+    // From the main menu, puts a new character in the world, opens the character editor, then the connect window
+    void StartNewCharacter() noexcept;
 
     void SetVersion(const std::string& acVersion);
 
@@ -85,6 +93,8 @@ protected:
 private:
     void RunDebugDataUpdates() noexcept;
     void RunPlayerHealthUpdates() noexcept;
+    void RunMainMenuUpdates() noexcept;
+    void RunNewCharacterUpdates(double aDelta) noexcept;
 
     CefRefPtr<OverlayApp> m_pOverlay{nullptr};
     TiltedPhoques::UniquePtr<D3D11RenderProvider> m_pProvider;
@@ -94,6 +104,18 @@ private:
 
     bool m_active = false;
     bool m_inGame = false;
+    bool m_inMainMenu = false;
+    bool m_ready = false;
+
+    enum class NewCharacterStep
+    {
+        kNone,
+        kLoading,
+        kOpeningEditor,
+        kEditing
+    };
+    NewCharacterStep m_newCharacterStep = NewCharacterStep::kNone;
+    double m_newCharacterTimer = 0.0;
 
     entt::scoped_connection m_updateConnection;
     entt::scoped_connection m_connectedConnection;

@@ -132,13 +132,23 @@ void SetUIActive(OverlayService& aOverlay, auto apRenderer, bool aActive)
 
     // Ensures the game is actually loaded, in case the initial event was sent too early
     aOverlay.SetVersion(BUILD_COMMIT);
-    aOverlay.GetOverlayApp()->ExecuteAsync("enterGame");
+    if (aOverlay.GetInGame())
+        aOverlay.GetOverlayApp()->ExecuteAsync("enterGame");
 
     apRenderer->SetCursorVisible(aActive);
 
     // This is to disable the Windows cursor
     while (ShowCursor(FALSE) >= 0)
         ;
+}
+
+void InputService::SetUIActive(bool aActive) noexcept
+{
+    const auto pApp = s_pOverlay->GetOverlayApp();
+    if (!pApp || !pApp->GetClient() || !pApp->GetClient()->GetOverlayRenderHandler())
+        return;
+
+    ::SetUIActive(*s_pOverlay, pApp->GetClient()->GetOverlayRenderHandler(), aActive);
 }
 
 // Text for a raw key press. WM_CHAR can't be relied on: DirectInput may turn off legacy keyboard messages.
@@ -241,7 +251,7 @@ void ProcessKeyboard(uint16_t aKey, uint16_t aScanCode, cef_key_event_type_t aTy
 
     if (aType != KEYEVENT_CHAR && (IsToggleKey(aKey) || (IsDisableKey(aKey) && active)))
     {
-        if (!overlay.GetInGame())
+        if (!overlay.CanBeActive())
         {
             InputService::SetCaptured(false);
         }

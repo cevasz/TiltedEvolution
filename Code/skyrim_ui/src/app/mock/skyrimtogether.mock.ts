@@ -120,8 +120,22 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
   }
 
   deactivate(): void {
-    throw new Error('NOT YET IMPLEMENTED');
+    this.active = false;
+    this.emit('deactivate');
   }
+
+  hostGame(): void {
+    this.emit('hostAddress', '100.64.0.1');
+    this.connect('127.0.0.1', 10578, '');
+  }
+
+  newCharacter(): void {
+    this.emit('mainMenu', false);
+    this.emit('enterGame');
+    this.emit('openConnect');
+  }
+
+  uiReady(): void {}
 
   teleportToPlayer(playerId: number): void {
     if (this.connected) {

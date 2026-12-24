@@ -26,6 +26,15 @@ export class ClientService implements OnDestroy {
   /** Opening/close menu change. */
   public openingMenuChange = new BehaviorSubject(false);
 
+  /** Whether the game shows its main menu. */
+  public mainMenuChange = new BehaviorSubject(false);
+
+  /** The game asks to open the connect window. */
+  public openConnectChange = new Subject<void>();
+
+  /** Address friends can join while hosting, empty when not hosting. */
+  public hostAddressChange = new BehaviorSubject('');
+
   /** Connection state change. */
   public connectionStateChange = new BehaviorSubject(false);
 
@@ -124,6 +133,15 @@ export class ClientService implements OnDestroy {
     skyrimtogether.on('enterGame', this.onEnterGame.bind(this));
     skyrimtogether.on('exitGame', this.onExitGame.bind(this));
     skyrimtogether.on('openingMenu', this.onOpeningMenu.bind(this));
+    skyrimtogether.on('mainMenu', state =>
+      this.zone.run(() => this.mainMenuChange.next(state)),
+    );
+    skyrimtogether.on('openConnect', () =>
+      this.zone.run(() => this.openConnectChange.next()),
+    );
+    skyrimtogether.on('hostAddress', address =>
+      this.zone.run(() => this.hostAddressChange.next(address)),
+    );
     skyrimtogether.on('connect', this.onConnect.bind(this));
     skyrimtogether.on('disconnect', this.onDisconnect.bind(this));
     skyrimtogether.on('setName', this.onSetName.bind(this)); //not wanted, we dont sync name changes
@@ -156,6 +174,7 @@ export class ClientService implements OnDestroy {
     );
     skyrimtogether.on('questUpdated', this.onQuestUpdated.bind(this));
     skyrimtogether.on('timeSkipVote', this.onTimeSkipVote.bind(this));
+    skyrimtogether.uiReady();
   }
 
   /**
@@ -165,6 +184,9 @@ export class ClientService implements OnDestroy {
     skyrimtogether.off('init');
     skyrimtogether.off('activate');
     skyrimtogether.off('deactivate');
+    skyrimtogether.off('mainMenu');
+    skyrimtogether.off('openConnect');
+    skyrimtogether.off('hostAddress');
     skyrimtogether.off('enterGame');
     skyrimtogether.off('exitGame');
     skyrimtogether.off('openingMenu');
@@ -202,10 +224,29 @@ export class ClientService implements OnDestroy {
    */
   public connect(host: string, port: number, password = ''): void {
     skyrimtogether.connect(host, port, password);
+    this.hostAddressChange.next('');
     this.isConnectionInProgressChange.next(true);
     this._host = host;
     this._port = port;
     this._password = password;
+  }
+
+  /**
+   * Start a server on this computer and join it.
+   */
+  public hostGame(): void {
+    skyrimtogether.hostGame();
+    this.isConnectionInProgressChange.next(true);
+    this._host = '127.0.0.1';
+    this._port = 10578;
+    this._password = '';
+  }
+
+  /**
+   * From the main menu, create a character and enter the world with it.
+   */
+  public newCharacter(): void {
+    skyrimtogether.newCharacter();
   }
 
   /**

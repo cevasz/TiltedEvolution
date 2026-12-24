@@ -18,6 +18,11 @@ import { Sound, SoundService } from '../../services/sound.service';
 import { StoreService } from '../../services/store.service';
 import { UiRepository } from '../../store/ui.repository';
 
+interface Friend {
+  name: string;
+  address: string;
+}
+
 @Component({
   selector: 'app-connect',
   templateUrl: './connect.component.html',
@@ -26,6 +31,8 @@ import { UiRepository } from '../../store/ui.repository';
   standalone: false,
 })
 export class ConnectComponent implements OnDestroy, AfterViewInit {
+  public friends: Friend[] = [];
+  public friendName = '';
   public address = '';
   public password = '';
   public savePassword = false;
@@ -49,6 +56,7 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
           this.connecting = false;
 
           if (state) {
+            this.remember();
             this.sound.play(Sound.Success);
             this.done.next();
           } else if (this.errorService.getError() === '') {
@@ -80,6 +88,7 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
     this.address = this.storeService.get('last_connected_address', '');
     this.password = this.storeService.get('last_connected_password', '');
     this.savePassword = this.password !== '';
+    this.friends = JSON.parse(this.storeService.get('friends', '[]'));
   }
 
   public ngAfterViewInit(): void {
@@ -122,6 +131,39 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
       address[2] ? Number.parseInt(address[2]) : 10578,
       this.password,
     );
+  }
+
+  public host(): void {
+    this.connecting = true;
+    this.friendName = '';
+    this.sound.play(Sound.Ok);
+    this.client.hostGame();
+  }
+
+  public join(friend: Friend): void {
+    this.friendName = friend.name;
+    this.address = friend.address;
+    this.connect();
+  }
+
+  public forget(friend: Friend): void {
+    this.saveFriends(this.friends.filter(f => f !== friend));
+  }
+
+  /** Keeps the friend's address under their name, once it's known to work. */
+  private remember(): void {
+    const name = this.friendName.trim();
+    if (name) {
+      this.saveFriends([
+        ...this.friends.filter(f => f.name !== name),
+        { name, address: this.address.trim() },
+      ]);
+    }
+  }
+
+  private saveFriends(friends: Friend[]): void {
+    this.friends = friends;
+    this.storeService.set('friends', JSON.stringify(friends));
   }
 
   public cancel(): void {

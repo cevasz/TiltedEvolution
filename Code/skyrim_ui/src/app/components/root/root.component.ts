@@ -49,6 +49,8 @@ export class RootComponent implements OnInit {
   connected$ = this.client.connectionStateChange.asObservable();
   menuOpen$ = this.client.openingMenuChange.asObservable();
   inGame$ = this.client.inGameStateChange.asObservable();
+  mainMenu$ = this.client.mainMenuChange.asObservable();
+  hostAddress$ = this.client.hostAddressChange.asObservable();
   active$ = this.client.activationStateChange.asObservable();
   connectionInProgress$ =
     this.client.isConnectionInProgressChange.asObservable();
@@ -75,6 +77,9 @@ export class RootComponent implements OnInit {
     this.onInGameStateSubscription();
     this.onActivationStateSubscription();
     this.onFontSizeSubscription();
+    this.client.openConnectChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.setView(View.CONNECT));
   }
 
   public onInGameStateSubscription() {

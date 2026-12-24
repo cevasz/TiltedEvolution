@@ -11,7 +11,10 @@
 
 #include <World.h>
 
+#include <Services/InputService.h>
 #include <Services/OverlayClient.h>
+#include <Interface/ConsoleCommand.h>
+#include <Interface/UI.h>
 #include <Services/TransportService.h>
 
 #include <Messages/NotifyChatMessageBroadcast.h>
@@ -206,7 +209,7 @@ void OverlayService::Initialize() noexcept
 
 void OverlayService::SetActive(bool aActive) noexcept
 {
-    if (!m_inGame)
+    if (!CanBeActive())
         return;
     if (m_active == aActive)
         return;
@@ -296,10 +299,92 @@ void OverlayService::SetPlayerHealthPercentage(uint32_t aFormId) const noexcept
     m_pOverlay->ExecuteAsync("setHealth", pArguments);
 }
 
-void OverlayService::OnUpdate(const UpdateEvent&) noexcept
+void OverlayService::OnUpdate(const UpdateEvent& acEvent) noexcept
 {
     RunDebugDataUpdates();
     RunPlayerHealthUpdates();
+    RunMainMenuUpdates();
+    RunNewCharacterUpdates(acEvent.Delta);
+}
+
+void OverlayService::RunMainMenuUpdates() noexcept
+{
+    if (!m_ready || !UI::Get())
+        return;
+
+    static const BSFixedString s_mainMenu("Main Menu");
+    const bool cInMainMenu = UI::Get()->GetMenuOpen(s_mainMenu);
+    if (cInMainMenu == m_inMainMenu)
+        return;
+
+    // The UI can't be closed anymore once this isn't the main menu
+    if (!cInMainMenu && m_active && !m_inGame)
+        InputService::SetUIActive(false);
+
+    m_inMainMenu = cInMainMenu;
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetBool(0, m_inMainMenu);
+    m_pOverlay->ExecuteAsync("mainMenu", pArguments);
+
+    if (m_inMainMenu)
+        InputService::SetUIActive(true);
+}
+
+void OverlayService::StartNewCharacter() noexcept
+{
+    if (!m_inMainMenu || m_newCharacterStep != NewCharacterStep::kNone)
+        return;
+
+    InputService::SetUIActive(false);
+    RunConsoleCommand("coc WhiterunBanneredMare");
+    m_newCharacterStep = NewCharacterStep::kLoading;
+    m_newCharacterTimer = 0.0;
+}
+
+void OverlayService::RunNewCharacterUpdates(double aDelta) noexcept
+{
+    if (m_newCharacterStep == NewCharacterStep::kNone)
+        return;
+
+    static const BSFixedString s_loadingMenu("Loading Menu");
+    static const BSFixedString s_editorMenu("RaceSex Menu");
+    const bool cEditorOpen = UI::Get()->GetMenuOpen(s_editorMenu);
+
+    m_newCharacterTimer += aDelta;
+
+    switch (m_newCharacterStep)
+    {
+    case NewCharacterStep::kLoading:
+        // Let the world settle for a moment after the loading screen
+        if (!m_inGame || m_inMainMenu || UI::Get()->GetMenuOpen(s_loadingMenu))
+            m_newCharacterTimer = 0.0;
+        else if (m_newCharacterTimer > 2.0)
+        {
+            RunConsoleCommand("showracemenu");
+            m_newCharacterStep = NewCharacterStep::kOpeningEditor;
+            m_newCharacterTimer = 0.0;
+        }
+        break;
+    case NewCharacterStep::kOpeningEditor:
+        if (cEditorOpen)
+            m_newCharacterStep = NewCharacterStep::kEditing;
+        else if (m_newCharacterTimer > 15.0)
+        {
+            spdlog::error("The character editor didn't open");
+            m_newCharacterStep = NewCharacterStep::kNone;
+        }
+        break;
+    case NewCharacterStep::kEditing:
+        if (!cEditorOpen)
+        {
+            m_newCharacterStep = NewCharacterStep::kNone;
+            InputService::SetUIActive(true);
+            m_pOverlay->ExecuteAsync("openConnect");
+        }
+        break;
+    default: break;
+    }
 }
 
 void OverlayService::OnConnectedEvent(const ConnectedEvent& acEvent) noexcept

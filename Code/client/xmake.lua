@@ -64,6 +64,7 @@ target(name)
     add_syslinks(
         "version",
         "dbghelp",
+        "ws2_32",
         "kernel32")
 end
 

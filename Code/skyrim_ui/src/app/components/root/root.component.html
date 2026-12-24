@@ -1,3 +1,8 @@
+@if ((mainMenu$ | async) && (active$ | async)) {
+  <app-popup>
+    <app-start></app-start>
+  </app-popup>
+}
 @if (inGame$ | async) {
   @if (!(menuOpen$ | async)) {
     <app-debug></app-debug>
@@ -85,6 +90,12 @@
         </button>
       }
     </app-window>
+    @if ((connected$ | async) && (hostAddress$ | async); as address) {
+      <app-window class="app-root-host">
+        {{ 'COMPONENT.ROOT.HOST_ADDRESS' | transloco }}
+        <strong>{{ address }}</strong>
+      </app-window>
+    }
     <app-window class="app-root-chat">
       <app-chat #chat></app-chat>
     </app-window>

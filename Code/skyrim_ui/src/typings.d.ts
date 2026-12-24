@@ -120,6 +120,15 @@ interface SkyrimTogether {
   /** Add listener to when the player enters a game. */
   on(event: 'enterGame', callback: SkyrimTogetherTypes.EnterGameCallback): void;
 
+  /** Add listener to when the game enters or leaves its main menu. */
+  on(event: 'mainMenu', callback: (inMainMenu: boolean) => void): void;
+
+  /** Add listener to when the game wants the connect window open. */
+  on(event: 'openConnect', callback: () => void): void;
+
+  /** Add listener to when the game knows which address friends can join. */
+  on(event: 'hostAddress', callback: (address: string) => void): void;
+
   /** Add listener to when the player exits a game. */
   on(event: 'exitGame', callback: SkyrimTogetherTypes.ExitGameCallback): void;
 
@@ -244,6 +253,11 @@ interface SkyrimTogether {
   off(
     event: 'deactivate',
     callback?: SkyrimTogetherTypes.DeactivateCallback,
+  ): void;
+
+  off(
+    event: 'mainMenu' | 'openConnect' | 'hostAddress',
+    callback?: () => void,
   ): void;
 
   /** Remove listener from when the player enters a game. */
@@ -457,6 +471,15 @@ interface SkyrimTogether {
    * @param playerId Id of the new leader.
    */
   changePartyLeader(playerId: number): void;
+
+  /** Start a server on this computer and join it. */
+  hostGame(): void;
+
+  /** From the main menu, create a character and enter the world with it. */
+  newCharacter(): void;
+
+  /** Tell the game this page is listening for events. */
+  uiReady(): void;
 
   /**
    * Open the play guide on the wiki in the default browser.

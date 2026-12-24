@@ -1,17 +1,44 @@
 <div class="container">
-  <div class="instructions">
-    <p [innerHtml]="'COMPONENT.CONNECT.INFO.SERVER_ADDRESS' | transloco"></p>
-    <p class="warning">
-      {{ 'COMPONENT.CONNECT.INFO.HELGEN' | transloco }}
-    </p>
-  </div>
-
+  <button [disabled]="connecting" (click)="host()" data-style-ornament="simple">
+    {{ 'COMPONENT.CONNECT.HOST' | transloco }}
+  </button>
+  <p>{{ 'COMPONENT.CONNECT.HOST_INFO' | transloco }}</p>
+  <hr />
+  <h2>{{ 'COMPONENT.CONNECT.JOIN' | transloco }}</h2>
+  @for (friend of friends; track friend.name) {
+    <div class="friend">
+      <button
+        [disabled]="connecting"
+        (click)="join(friend)"
+        data-style-ornament="simple"
+      >
+        {{ friend.name }}
+      </button>
+      <button
+        [disabled]="connecting"
+        (click)="forget(friend)"
+        [title]="'COMPONENT.CONNECT.FORGET' | transloco"
+        [attr.aria-label]="
+          ('COMPONENT.CONNECT.FORGET' | transloco) + ' ' + friend.name
+        "
+      >
+        ×
+      </button>
+    </div>
+  }
   <input
     #input
     type="text"
     [placeholder]="'COMPONENT.CONNECT.ADDRESS' | transloco"
     (keydown.enter)="connect()"
     [(ngModel)]="address"
+    spellcheck="false"
+  />
+  <input
+    type="text"
+    [placeholder]="'COMPONENT.CONNECT.FRIEND_NAME' | transloco"
+    (keydown.enter)="connect()"
+    [(ngModel)]="friendName"
     spellcheck="false"
   />
   <input
@@ -52,6 +79,9 @@
       {{ 'COMPONENT.CONNECT.CANCEL' | transloco }}
     </button>
   </app-action-buttons>
+  <p class="warning">
+    {{ 'COMPONENT.CONNECT.INFO.HELGEN' | transloco }}
+  </p>
   <hr />
   <button (click)="openServerList()" data-style-ornament="simple">
     {{ 'COMPONENT.CONNECT.PUBLIC_SERVERS' | transloco }}
