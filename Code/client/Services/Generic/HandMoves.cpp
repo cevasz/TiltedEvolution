@@ -43,15 +43,15 @@ struct Bone
 static_assert(offsetof(Bone, pNode) == 0x70);
 static_assert(sizeof(Bone) == 0x80);
 
-// The skeleton of an actor. Its bones aren't nodes, they are in a table.
-struct BSFlattenedBoneTree : NiNode
+// The skeleton of an actor, a BSFlattenedBoneTree. Its bones aren't nodes, they are in a table.
+struct BoneTree : NiNode
 {
     uint32_t boneCount; // 128
     uint32_t nodeCount;
     Bone* pBones; // 130
 };
-static_assert(offsetof(BSFlattenedBoneTree, boneCount) == 0x128);
-static_assert(offsetof(BSFlattenedBoneTree, pBones) == 0x130);
+static_assert(offsetof(BoneTree, boneCount) == 0x128);
+static_assert(offsetof(BoneTree, pBones) == 0x130);
 
 struct Playing
 {
@@ -62,14 +62,14 @@ struct Playing
 };
 
 std::mutex s_lock;
-Map<const BSFlattenedBoneTree*, Playing> s_playing;
+Map<const BoneTree*, Playing> s_playing;
 std::atomic<bool> s_isAnyPlaying{false};
 
 // The three ways to update a node and all below it. The tree's own are the only place where its bones get their final
 // position, after whatever animation there is.
 constexpr size_t cFirstUpdate = 0x2C;
 constexpr size_t cUpdateCount = 3;
-using TUpdate = void(BSFlattenedBoneTree*, void*, uint32_t);
+using TUpdate = void(BoneTree*, void*, uint32_t);
 TUpdate* s_realUpdates[cUpdateCount]{};
 
 glm::mat3 GetRotation(const NiTransform& acTransform) noexcept
@@ -89,7 +89,7 @@ void SetRotation(NiTransform& aTransform, const glm::mat3& acRotation) noexcept
             aTransform.Rotation[row][column] = acRotation[column][row];
 }
 
-void Turn(BSFlattenedBoneTree* apTree, const uint32_t aBone, const glm::quat& acRotation, const float aWeight) noexcept
+void Turn(BoneTree* apTree, const uint32_t aBone, const glm::quat& acRotation, const float aWeight) noexcept
 {
     if (aBone >= apTree->boneCount)
         return;
@@ -99,7 +99,7 @@ void Turn(BSFlattenedBoneTree* apTree, const uint32_t aBone, const glm::quat& ac
     SetRotation(local, glm::mat3_cast(glm::slerp(glm::quat_cast(GetRotation(local)), acRotation, aWeight)));
 }
 
-void Pose(BSFlattenedBoneTree* apTree, const Playing& acPlaying, const float aTime) noexcept
+void Pose(BoneTree* apTree, const Playing& acPlaying, const float aTime) noexcept
 {
     const float cWeight = glm::smoothstep(0.f, 1.f, glm::min(aTime, cEnd - aTime) / cBlend);
     const float cOpen = glm::clamp((aTime - cReveal) / cOpenTime, 0.f, 1.f);
@@ -113,7 +113,7 @@ void Pose(BSFlattenedBoneTree* apTree, const Playing& acPlaying, const float aTi
         Turn(apTree, acPlaying.Bones[i], glm::slerp(cHandBones[i].Moves[0], cHandBones[i].Moves[acPlaying.Move], cOpen), cWeight);
 }
 
-void PoseIfPlaying(BSFlattenedBoneTree* apTree) noexcept
+void PoseIfPlaying(BoneTree* apTree) noexcept
 {
     if (!s_isAnyPlaying)
         return;
@@ -138,14 +138,14 @@ void PoseIfPlaying(BSFlattenedBoneTree* apTree) noexcept
     Pose(apTree, playing, time);
 }
 
-template <size_t Index> void HookUpdate(BSFlattenedBoneTree* apThis, void* apData, uint32_t aFlags)
+template <size_t Index> void HookUpdate(BoneTree* apThis, void* apData, uint32_t aFlags)
 {
     PoseIfPlaying(apThis);
     s_realUpdates[Index](apThis, apData, aFlags);
 }
 
 // All skeletons share one vtable
-bool Hook(BSFlattenedBoneTree* apTree) noexcept
+bool Hook(BoneTree* apTree) noexcept
 {
     if (s_realUpdates[0])
         return true;
@@ -163,7 +163,7 @@ bool Hook(BSFlattenedBoneTree* apTree) noexcept
     return true;
 }
 
-BSFlattenedBoneTree* GetTree(Actor* apActor) noexcept
+BoneTree* GetTree(Actor* apActor) noexcept
 {
     NiNode* pRoot = apActor->GetNiNode();
     if (!pRoot)
@@ -174,10 +174,10 @@ BSFlattenedBoneTree* GetTree(Actor* apActor) noexcept
     // Its first member is the name of the class
     if (!pTree || std::strcmp(*reinterpret_cast<const char* const*>(pTree->GetRTTI()), "BSFlattenedBoneTree") != 0)
         return nullptr;
-    return static_cast<BSFlattenedBoneTree*>(pTree);
+    return static_cast<BoneTree*>(pTree);
 }
 
-uint32_t FindBone(const BSFlattenedBoneTree* apTree, const char* apName) noexcept
+uint32_t FindBone(const BoneTree* apTree, const char* apName) noexcept
 {
     uint32_t i = 0;
     while (i < apTree->boneCount && (!apTree->pBones[i].pName || std::strcmp(apTree->pBones[i].pName, apName) != 0))
@@ -191,7 +191,7 @@ void HandMoves::Play(Actor* apActor, const uint32_t aMove) noexcept
     if (aMove >= cCount)
         return;
 
-    BSFlattenedBoneTree* pTree = GetTree(apActor);
+    BoneTree* pTree = GetTree(apActor);
     if (!pTree || !Hook(pTree))
     {
         spdlog::warn("Can't move the hand of {:X}, its skeleton is unknown", apActor->formID);
