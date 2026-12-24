@@ -138,30 +138,28 @@ void FaceGenSystem::Update(World& aWorld, Actor* apActor, FaceGenComponent& aFac
 
 void FaceGenSystem::Setup(World& aWorld, const entt::entity aEntity, TESNPC* apNpc, const Tints& acTints) noexcept
 {
+    // The game leaves the skin tone of a player who hasn't been through the character editor at zero, black arms and all
+    auto& color = apNpc->color;
+    if (!color.red && !color.green && !color.blue)
+    {
+        color = {cNoTint, cNoTint, cNoTint};
+        for (const auto& cTint : acTints.Entries)
+        {
+            if (cTint.Type != cSkinToneTint)
+                continue;
+
+            const auto cBlend = [&cTint](const int aShift)
+            {
+                const auto cChannel = static_cast<float>((cTint.Color >> aShift) & 0xFF);
+                return static_cast<uint8_t>(std::lerp(static_cast<float>(cNoTint), cChannel, std::clamp(cTint.Alpha, 0.f, 1.f)));
+            };
+            color = {cBlend(0), cBlend(8), cBlend(16)};
+        }
+    }
+
     if (acTints.Entries.empty())
         return;
 
     auto& component = aWorld.emplace_or_replace<FaceGenComponent>(aEntity);
     component.FaceTints = acTints;
-
-    // The game leaves the skin tone of a player who hasn't been through the character editor at zero, black arms and all
-    auto& color = apNpc->color;
-    if (color.red || color.green || color.blue)
-        return;
-
-    for (const auto& cTint : acTints.Entries)
-    {
-        if (cTint.Type != cSkinToneTint)
-            continue;
-
-        const auto cBlend = [&cTint](const int aShift)
-        {
-            const auto cChannel = static_cast<float>((cTint.Color >> aShift) & 0xFF);
-            return static_cast<uint8_t>(std::lerp(static_cast<float>(cNoTint), cChannel, std::clamp(cTint.Alpha, 0.f, 1.f)));
-        };
-        color = {cBlend(0), cBlend(8), cBlend(16)};
-        return;
-    }
-
-    color = {cNoTint, cNoTint, cNoTint};
 }
