@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <include/internal/cef_ptr.h>
 
 namespace TiltedPhoques
@@ -58,7 +59,7 @@ struct OverlayService
     // The UI can be opened in the game and in the game's main menu
     [[nodiscard]] bool CanBeActive() const noexcept { return m_inGame || m_inMainMenu; }
 
-    // The web page is loaded and listening for events
+    // The web page is loaded and listening for events. Can be called from any thread.
     void SetReady() noexcept { m_ready = true; }
 
     // From the main menu, puts a new character in the world, opens the character editor, then the connect window
@@ -105,7 +106,7 @@ private:
     bool m_active = false;
     bool m_inGame = false;
     bool m_inMainMenu = false;
-    bool m_ready = false;
+    std::atomic<bool> m_ready = false;
 
     enum class NewCharacterStep
     {

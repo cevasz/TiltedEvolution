@@ -53,7 +53,7 @@ bool OverlayClient::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefR
         else if (eventName == "newCharacter")
             World::Get().GetRunner().Queue([]() { World::Get().GetOverlayService().StartNewCharacter(); });
         else if (eventName == "uiReady")
-            World::Get().GetRunner().Queue([]() { World::Get().GetOverlayService().SetReady(); });
+            World::Get().GetOverlayService().SetReady();
         else if (eventName == "deactivate")
             World::Get().GetRunner().Queue([]() { InputService::SetUIActive(false); });
         else if (eventName == "revealPlayers")

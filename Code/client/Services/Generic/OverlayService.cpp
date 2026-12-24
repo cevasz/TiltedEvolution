@@ -183,6 +183,8 @@ void OverlayService::Render() noexcept
     else if (!inGame && m_inGame)
         SetInGame(false);
 
+    RunMainMenuUpdates();
+
     m_pOverlay->GetClient()->Render();
 }
 
@@ -303,7 +305,6 @@ void OverlayService::OnUpdate(const UpdateEvent& acEvent) noexcept
 {
     RunDebugDataUpdates();
     RunPlayerHealthUpdates();
-    RunMainMenuUpdates();
     RunNewCharacterUpdates(acEvent.Delta);
 }
 
@@ -314,6 +315,11 @@ void OverlayService::RunMainMenuUpdates() noexcept
 
     static const BSFixedString s_mainMenu("Main Menu");
     const bool cInMainMenu = UI::Get()->GetMenuOpen(s_mainMenu);
+
+    // World::Update runs along with the game's scripts, which are stopped in the main menu
+    if (cInMainMenu)
+        m_world.GetRunner().OnUpdate(UpdateEvent(0.0));
+
     if (cInMainMenu == m_inMainMenu)
         return;
 
