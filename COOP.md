@@ -70,6 +70,11 @@ El motivo propio son dos constelaciones, una por viajero: la del amigo está apa
   `Tools/Scripts/epic_addrlib.py`.
 - Todos necesitan la misma compilación del mod.
 
+## Al actualizar
+
+`server/config/STServer.ini` guarda los valores de la versión anterior y manda sobre los nuevos. Si viene de antes de
+este plan, hay que apartarlo para que el servidor escriba uno nuevo; si no, el oro perdido y la dificultad no cambian.
+
 ## Pendiente
 
 - Reanimar con mando.
