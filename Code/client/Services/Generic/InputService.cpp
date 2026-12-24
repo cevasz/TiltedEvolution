@@ -22,6 +22,30 @@ static OverlayService* s_pOverlay = nullptr;
 // Raw input registrations the game had before the UI took the devices
 static std::vector<RAWINPUTDEVICE> s_gameDevices;
 
+// Remembers the keyboard and mouse the game has now, true if there's any. The game can take them one at a time, and the
+// UI's own registrations aren't to be given to it: those follow the focus, so they have no window. DirectInput's do.
+static bool RememberGameDevices() noexcept
+{
+    UINT count = 0;
+    GetRegisteredRawInputDevices(nullptr, &count, sizeof(RAWINPUTDEVICE));
+    std::vector<RAWINPUTDEVICE> devices(count);
+    if (!count || GetRegisteredRawInputDevices(devices.data(), &count, sizeof(RAWINPUTDEVICE)) == static_cast<UINT>(-1))
+        return false;
+
+    bool found = false;
+    for (const auto& cDevice : devices)
+    {
+        if (cDevice.usUsagePage != 0x01 || (cDevice.usUsage != 0x02 && cDevice.usUsage != 0x06) || !cDevice.hwndTarget)
+            continue;
+
+        std::erase_if(s_gameDevices, [&cDevice](const auto& acOther) { return acOther.usUsage == cDevice.usUsage; });
+        s_gameDevices.push_back(cDevice);
+        found = true;
+    }
+
+    return found;
+}
+
 // DInputHook::SetEnabled removes the process' raw input registrations, which DirectInput relies on. Devices the hook
 // tracks are unacquired and the game acquires them again. One it doesn't track (another overlay may wrap it) still
 // looks acquired to the game but never gets input again, so put its registration back.
@@ -30,13 +54,7 @@ void InputService::SetCaptured(bool aCaptured) noexcept
     auto& hook = TiltedPhoques::DInputHook::Get();
 
     if (aCaptured && !hook.IsEnabled())
-    {
-        UINT count = 0;
-        GetRegisteredRawInputDevices(nullptr, &count, sizeof(RAWINPUTDEVICE));
-        s_gameDevices.resize(count);
-        if (count && GetRegisteredRawInputDevices(s_gameDevices.data(), &count, sizeof(RAWINPUTDEVICE)) == static_cast<UINT>(-1))
-            s_gameDevices.clear();
-    }
+        RememberGameDevices();
 
     hook.SetEnabled(aCaptured);
 
@@ -51,21 +69,9 @@ void InputService::SetCaptured(bool aCaptured) noexcept
 void InputService::KeepCaptured() noexcept
 {
     auto& hook = TiltedPhoques::DInputHook::Get();
-    if (!hook.IsEnabled())
-        return;
-
-    UINT count = 0;
-    GetRegisteredRawInputDevices(nullptr, &count, sizeof(RAWINPUTDEVICE));
-    std::vector<RAWINPUTDEVICE> devices(count);
-    if (!count || GetRegisteredRawInputDevices(devices.data(), &count, sizeof(RAWINPUTDEVICE)) == static_cast<UINT>(-1))
-        return;
-
-    // The UI's own devices follow the focus, so they have no window. DirectInput's do.
-    const bool cTaken = std::any_of(devices.begin(), devices.end(), [](const auto& acDevice) { return acDevice.usUsagePage == 0x01 && (acDevice.usUsage == 0x02 || acDevice.usUsage == 0x06) && acDevice.hwndTarget; });
-    if (cTaken)
+    if (hook.IsEnabled() && RememberGameDevices())
     {
         spdlog::info("The game took the keyboard or mouse back while the UI is open");
-        s_gameDevices = std::move(devices);
         hook.SetEnabled(true);
     }
 }
