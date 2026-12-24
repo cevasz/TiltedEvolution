@@ -1,15 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   EventEmitter,
   HostListener,
+  OnDestroy,
   OnInit,
   Output,
 } from '@angular/core';
-import { BehaviorSubject, combineLatest, map, takeUntil } from 'rxjs';
+import { combineLatest, takeUntil } from 'rxjs';
 import { StashItem } from '../../models/stash-item';
 import { ClientService } from '../../services/client.service';
 import { DestroyService } from '../../services/destroy.service';
+import { InteractionService } from '../../services/interaction.service';
 import { Sound, SoundService } from '../../services/sound.service';
 
 /** The game's form types each filter shows. */
@@ -23,7 +26,15 @@ const FILTERS = {
 };
 type Filter = keyof typeof FILTERS;
 
-/** Chest the party shares, kept by the server between sessions. */
+interface Side {
+  isOwn: boolean;
+  title: string;
+  empty: string;
+  items: StashItem[];
+  selected: number;
+}
+
+/** Chest the party shares, kept by the server between sessions. Trades go through it too. */
 @Component({
   selector: 'app-stash',
   templateUrl: './stash.component.html',
@@ -32,11 +43,23 @@ type Filter = keyof typeof FILTERS;
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class StashComponent implements OnInit {
+export class StashComponent implements OnInit, OnDestroy {
   readonly filters = Object.keys(FILTERS) as Filter[];
-  readonly filter$ = new BehaviorSubject<Filter>('ALL');
-  readonly ownItems$ = this.filtered(this.client.ownItemsChange);
-  readonly stash$ = this.filtered(this.client.stashChange);
+  readonly partner = this.interactions.isTrading
+    ? this.interactions.nameOf(this.interactions.partnerId)
+    : '';
+  readonly sides: [Side, Side] = [
+    { isOwn: true, title: 'OWN', empty: 'OWN_EMPTY', items: [], selected: 0 },
+    {
+      isOwn: false,
+      title: this.partner ? 'TRADE' : 'STORED',
+      empty: 'EMPTY',
+      items: [],
+      selected: 0,
+    },
+  ];
+  public active = this.sides[0];
+  public filter: Filter = 'ALL';
   public refused = false;
 
   @Output() public done = new EventEmitter<void>();
@@ -44,10 +67,15 @@ export class StashComponent implements OnInit {
   public constructor(
     private readonly client: ClientService,
     private readonly destroy$: DestroyService,
+    private readonly element: ElementRef<HTMLElement>,
+    private readonly interactions: InteractionService,
     private readonly sound: SoundService,
   ) {}
 
   public ngOnInit(): void {
+    combineLatest([this.client.ownItemsChange, this.client.stashChange])
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.fill());
     this.client.stashRefusedChange
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
@@ -57,43 +85,118 @@ export class StashComponent implements OnInit {
     this.client.openStash();
   }
 
+  public ngOnDestroy(): void {
+    this.interactions.isTrading = false;
+  }
+
   public setFilter(filter: Filter): void {
-    this.filter$.next(filter);
+    this.filter = filter;
+    this.sides.forEach(side => (side.selected = 0));
+    this.fill();
     this.sound.play(Sound.Focus);
   }
 
-  public deposit(item: StashItem, count: number): void {
-    this.refused = false;
-    this.sound.play(Sound.Ok);
-    this.client.depositItem(item.id, count);
+  public select(side: Side, index: number): void {
+    this.active = side;
+    side.selected = index;
   }
 
-  public withdraw(item: StashItem, count: number): void {
+  public move(all: boolean): void {
+    const item = this.active.items[this.active.selected];
+    if (!item || item.missing) {
+      return;
+    }
     this.refused = false;
     this.sound.play(Sound.Ok);
-    this.client.withdrawItem(item.id, count);
+    const count = all ? item.count : 1;
+    if (this.active.isOwn) {
+      this.client.depositItem(item.id, count);
+    } else {
+      this.client.withdrawItem(item.id, count);
+    }
   }
 
   public close(): void {
     this.sound.play(Sound.Cancel);
-    this.done.next();
+    // Back to where it was opened from
+    if (this.partner) {
+      this.client.deactivate();
+    } else {
+      this.done.next();
+    }
   }
 
-  private filtered(items$: BehaviorSubject<StashItem[]>) {
-    return combineLatest([items$, this.filter$]).pipe(
-      map(([items, filter]) =>
-        items
-          .filter(i => filter === 'ALL' || FILTERS[filter].includes(i.type))
-          .sort((a, b) => a.name.localeCompare(b.name)),
-      ),
+  private fill(): void {
+    const [own, stored] = this.sides;
+    own.items = this.filtered(this.client.ownItemsChange.getValue());
+    stored.items = this.filtered(this.client.stashChange.getValue());
+    this.sides.forEach(
+      s => (s.selected = Math.max(0, Math.min(s.selected, s.items.length - 1))),
     );
   }
 
-  @HostListener('window:keydown.escape', ['$event'])
+  private filtered(items: StashItem[]): StashItem[] {
+    const types: number[] = FILTERS[this.filter];
+    return items
+      .filter(i => this.filter === 'ALL' || types.includes(i.type))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  @HostListener('window:keydown', ['$event'])
   // @ts-ignore
-  private activate(event: KeyboardEvent): void {
-    this.close();
+  private onKeyDown(event: KeyboardEvent): void {
+    // The overlay only passes on key codes that can be relied on, not the characters
+    switch (event.keyCode) {
+      case 27:
+        this.close();
+        break;
+      case 38:
+      case 87:
+        this.step(-1);
+        break;
+      case 40:
+      case 83:
+        this.step(1);
+        break;
+      case 37:
+      case 65:
+        this.active = this.sides[0];
+        break;
+      case 39:
+      case 68:
+        this.active = this.sides[1];
+        break;
+      case 81:
+        this.setFilter(
+          this.filters[
+            (this.filters.indexOf(this.filter) + 1) % this.filters.length
+          ],
+        );
+        break;
+      case 13:
+      case 69:
+        this.move(false);
+        break;
+      case 82:
+        this.move(true);
+        break;
+      default:
+        return;
+    }
     event.stopPropagation();
     event.preventDefault();
+  }
+
+  private step(step: number): void {
+    const { items, selected } = this.active;
+    this.active.selected = Math.max(
+      0,
+      Math.min(selected + step, items.length - 1),
+    );
+    setTimeout(() =>
+      this.element.nativeElement
+        .querySelector('.active .selected')
+        ?.scrollIntoView({ block: 'nearest' }),
+    );
   }
 }

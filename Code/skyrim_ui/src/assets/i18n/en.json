@@ -168,18 +168,15 @@
       "WAITING_INFO": "The journey starts on its own once they arrive."
     },
     "STASH": {
-      "TITLE": "Shared stash",
-      "INFO": "Anyone in your party can take what you leave here, and it will still be here next time you play.",
       "REFUSED": "That item couldn't be moved. Your friend may have been faster, or the stash is full.",
       "OWN": "What you carry",
       "STORED": "In the stash",
       "OWN_EMPTY": "You carry nothing of this kind that can be stored.",
-      "EMPTY": "Nothing here. Pick one of your items to store it.",
-      "DEPOSIT": "Put in the stash",
-      "TAKE": "Take from the stash",
-      "MOVE_ALL": "All",
-      "FROM": "From {{name}}",
-      "MISSING": "From a mod you don't have",
+      "EMPTY": "Nothing here yet. Leave what you want to share.",
+      "DEPOSIT": "Leave",
+      "TAKE": "Take",
+      "MOVE_ALL": "All of them",
+      "MISSING": "Mod you don't have",
       "FILTER": {
         "ALL": "All",
         "WEAPONS": "Weapons",
@@ -195,41 +192,78 @@
         "4": "(Flawless)",
         "5": "(Epic)",
         "6": "(Legendary)"
-      }
+      },
+      "TRADE": "Trading with {{name}}",
+      "NAME": "Name",
+      "OWNER": "From",
+      "WEIGHT": "Weight",
+      "VALUE": "Value",
+      "SWITCH": "Switch sides",
+      "CATEGORY": "Category"
     },
     "COOP_HUD": {
       "YOU_FELL": "You have fallen",
-      "WAIT_FOR_HELP": "Hold on. Your friend can still help you up.",
+      "WAIT_FOR_HELP": "Your companion can still help you up",
+      "HOLD_TO_GIVE_UP": "Hold to give up",
+      "GIVING_UP": "You are giving up",
+      "HELPED_BY": "{{name}} is helping you up",
       "FRIEND_FELL": "{{name}} has fallen",
-      "HOLD_TO_HELP": "Get close and hold it to help them up",
-      "HELPING": "Helping your friend up",
-      "GOLD_LOST": "You lost {{gold}} gold. Go back for it.",
-      "GOLD_LOST_AT": "You lost {{gold}} gold in {{place}}. Go back for it.",
-      "GOLD_RECOVERED": "You recovered {{gold}} gold",
-      "GOLD_AT": "{{gold}} gold, {{distance}} m away",
-      "TIP": {
-        "TOGETHER": {
-          "TITLE": "You no longer travel alone",
-          "TEXT": "Press F2 to talk to your party, see where they are or open the shared stash."
-        },
-        "LOOT": {
-          "TITLE": "To each their own loot",
-          "TEXT": "You both find your own rewards in chests and on enemies. Put what you want to share in the stash."
-        },
-        "ENEMIES": {
-          "TITLE": "Tougher foes",
-          "TEXT": "Enemies take and deal more damage while you fight side by side."
-        },
-        "DOWNED": {
-          "TITLE": "Leave no one behind",
-          "TEXT": "A fallen friend holds on for a few seconds. Reach them and hold E to help them up."
-        },
-        "GRAVE": {
-          "TITLE": "Your gold awaits",
-          "TEXT": "It lies where you fell. Die again before picking it up and it's gone for good."
-        }
+      "HOLD_TO_HELP": "Hold beside them to help them up",
+      "HELPING": "Helping {{name}} up",
+      "RISEN": {
+        "TITLE": "Back on your feet",
+        "TEXT": "{{name}} helped you up"
       },
-      "HOLD_TO_GIVE_UP": "Hold it to give up"
+      "HELPED": {
+        "TITLE": "Companion saved",
+        "TEXT": "{{name}} returns to the fight"
+      },
+      "GOLD_LOST": "You lost {{gold}} gold",
+      "GOLD_LOST_AT": "You lost {{gold}} gold in {{place}}",
+      "GOLD_RECOVERED": "You recovered {{gold}} gold",
+      "ASK_TRADE": "{{name}} wants to trade with you",
+      "ASK_GAME": "{{name}} challenges you to rock, paper, scissors",
+      "ACCEPT": "Accept",
+      "DECLINE": "Not now",
+      "DECLINED": "{{name}} can't right now",
+      "DICE_WON": "The dice are on your side: {{own}} against {{other}} for {{name}}",
+      "DICE_LOST": "The dice side with {{name}}: {{other}} against {{own}}",
+      "TIP": {
+        "TOGETHER": "Talk to your companion to trade items or pass the time. F2 opens the party menu.",
+        "LOOT": "Each of you finds your own loot. Leave what you want to share in the shared stash.",
+        "ENEMIES": "Enemies take and deal more damage while you fight together.",
+        "GRAVE": "Your gold lies where you fell. Die before picking it up and it's gone."
+      }
+    },
+    "TALK": {
+      "WAITING": "Waiting for {{name}} to answer…",
+      "CANCEL": "Never mind.",
+      "TRADE": "We need to trade some things.",
+      "DUEL": "Rock, paper, scissors?",
+      "DICE": "Let the dice decide.",
+      "GESTURES": "(Make a gesture)",
+      "BYE": "Nothing, let's go.",
+      "WAVE": "(Wave)",
+      "BOW": "(Bow)",
+      "SALUTE": "(Salute)",
+      "APPLAUD": "(Applaud)",
+      "LAUGH": "(Laugh)",
+      "DRINK": "(Drink to their health)",
+      "COME": "(Ask them to follow)",
+      "DANCE": "(Dance like Cicero)"
+    },
+    "DUEL": {
+      "YOU": "You",
+      "CHOOSE": "Choose without letting them see",
+      "WAITING": "{{name}} is thinking it over",
+      "ROCK": "Rock",
+      "PAPER": "Paper",
+      "SCISSORS": "Scissors",
+      "WON": "You win the round",
+      "LOST": "{{name}} wins the round",
+      "DRAW": "Draw",
+      "LEFT": "{{name}} doesn't want to play anymore",
+      "LEAVE": "Stop playing"
     }
   },
   "SERVICE": {

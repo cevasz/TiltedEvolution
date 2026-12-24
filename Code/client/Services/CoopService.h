@@ -13,6 +13,20 @@ struct NotifyStashTransfer;
 struct NotifyDowned;
 struct NotifyRevive;
 struct NotifyGrave;
+struct NotifyInteraction;
+struct Actor;
+
+// The UI gives most of these their meaning, see models/interaction.ts
+enum class InteractionKind : uint32_t
+{
+    kAskTrade,
+    kAskGame,
+    kAccept,
+    kDecline,
+    kMove,
+    kDice,
+    kGesture
+};
 
 /**
  * @brief What makes playing together different from playing alone: the shared stash, helping each other up, going back
@@ -29,6 +43,10 @@ struct CoopService
     void OpenStash() noexcept;
     void Deposit(uint32_t aIndex, int32_t aCount) noexcept;
     void Withdraw(uint32_t aId, int32_t aCount) noexcept;
+
+    // Talking to each other
+    void TalkTo(uint32_t aFormId) noexcept;
+    void Interact(uint32_t aTargetId, InteractionKind aKind, uint32_t aValue) noexcept;
 
     // Tells the friends nearby that the player is down. Returns how long they have to help, 0 if nobody can.
     uint32_t GoDown() noexcept;
@@ -50,6 +68,7 @@ protected:
     void OnDowned(const NotifyDowned& acMessage) noexcept;
     void OnRevive(const NotifyRevive& acMessage) noexcept;
     void OnGrave(const NotifyGrave& acMessage) noexcept;
+    void OnInteraction(const NotifyInteraction& acMessage) noexcept;
 
 private:
     struct Friend
@@ -60,11 +79,16 @@ private:
 
     // The other players in the same place, not counting those who are down
     [[nodiscard]] Vector<Friend> GetStandingFriends() const noexcept;
+    [[nodiscard]] Actor* GetPlayerActor(uint32_t aPlayerId) const noexcept;
     [[nodiscard]] float GetDistanceTo(uint32_t aPlayerId) const noexcept;
 
     void RunScaling() noexcept;
     void RunRevive(double aDelta) noexcept;
     void RunGrave() noexcept;
+    void RunQuestion() noexcept;
+    void RunGestures() noexcept;
+    void HelpUp(uint32_t aPlayerId) noexcept;
+    void PlayGesture(Actor* apActor, uint32_t aGesture) noexcept;
     void SendOwnItems() noexcept;
     void ShowDowned(uint32_t aPlayerId, uint32_t aSeconds) const noexcept;
     void ShowReviveProgress(float aProgress) noexcept;
@@ -89,6 +113,14 @@ private:
     Map<uint32_t, std::chrono::steady_clock::time_point> m_downedPlayers{};
     double m_holdTime = 0.0;
     float m_shownProgress = 0.f;
+    // Who sees that this player is helping them up
+    uint32_t m_helpedPlayer = 0;
+
+    // A friend asked something that can still be answered until then
+    std::chrono::steady_clock::time_point m_questionEnd{};
+    // Actors in the middle of a gesture, most of those go on until they are stopped
+    Map<uint32_t, std::chrono::steady_clock::time_point> m_gestures{};
+    bool m_wasFirstPerson = false;
 
     int32_t m_graveGold = 0;
     GameId m_graveCell{};
@@ -107,4 +139,5 @@ private:
     entt::scoped_connection m_downedConnection;
     entt::scoped_connection m_reviveConnection;
     entt::scoped_connection m_graveConnection;
+    entt::scoped_connection m_interactionConnection;
 };

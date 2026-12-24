@@ -8,6 +8,9 @@ export interface StashItem {
   enchanted: boolean;
   /** Times it was improved at a workbench, 0 to 6. */
   quality: number;
+  /** Missing for potions, the game works those out from their effects. */
+  value?: number;
+  weight?: number;
   /** Who stored it. */
   owner?: string;
   /** Comes from a mod this player doesn't have. */

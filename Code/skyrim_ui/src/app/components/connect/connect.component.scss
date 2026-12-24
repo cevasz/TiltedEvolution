@@ -1,4 +1,5 @@
 @use 'env';
+@use 'mixins/selected';
 
 @use 'mixins/gapped-vertical';
 
@@ -90,12 +91,11 @@ p {
   font-size: 1.5rem;
   text-align: left;
   color: var(--frost);
-  border-left: 3px solid transparent;
 
   &:hover:not([disabled]),
   &:focus-visible {
-    background: rgba(194, 163, 92, 0.14);
-    border-color: var(--brass);
+    @include selected.selected;
+    outline: none;
   }
 }
 

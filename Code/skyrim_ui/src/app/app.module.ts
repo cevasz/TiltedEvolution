@@ -37,6 +37,9 @@ import { ServerListComponent } from './components/server-list/server-list.compon
 import { SettingsComponent } from './components/settings/settings.component';
 import { StartComponent } from './components/start/start.component';
 import { StashComponent } from './components/stash/stash.component';
+import { TalkComponent } from './components/talk/talk.component';
+import { DuelComponent } from './components/duel/duel.component';
+import { ItemIconComponent } from './components/item-icon/item-icon.component';
 import { ToggleComponent } from './components/toggle/toggle.component';
 import { WindowComponent } from './components/window/window.component';
 import { HealthDirective } from './directives/health.directive';
@@ -65,8 +68,10 @@ import { TranslocoRootModule } from './transloco-root.module';
     DisconnectComponent,
     DropdownComponent,
     DropdownOptionComponent,
+    DuelComponent,
     ErrorComponent,
     GroupComponent,
+    ItemIconComponent,
     LoadingComponent,
     NotificationPopupComponent,
     NotificationPopupContainerComponent,
@@ -82,6 +87,7 @@ import { TranslocoRootModule } from './transloco-root.module';
     SettingsComponent,
     StartComponent,
     StashComponent,
+    TalkComponent,
     ToggleComponent,
     WindowComponent,
     CheckboxDirective,

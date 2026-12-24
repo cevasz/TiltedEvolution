@@ -11,6 +11,7 @@ import {
 import { EventEmitter } from 'events';
 import { fromEvent } from 'rxjs';
 import { MessageTypes } from '../services/chat.service';
+import { Interaction } from '../models/interaction';
 import { StashItem } from '../models/stash-item';
 import { ErrorEvents } from '../services/error.service';
 import { MockPlayer } from './mock-player';
@@ -18,8 +19,17 @@ import { MockPlayer } from './mock-player';
 let nextPlayerId = 1;
 
 function mockItem(values: (string | number | boolean)[], id: number) {
-  const [name, type, count, enchanted, quality] = values;
-  return { id, name, type, count, enchanted, quality } as StashItem;
+  const [name, type, count, enchanted, quality, value, weight] = values;
+  return {
+    id,
+    name,
+    type,
+    count,
+    enchanted,
+    quality,
+    value,
+    weight,
+  } as StashItem;
 }
 
 const playerStore = createStore(
@@ -35,16 +45,16 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
   private showEvents = true;
   private localPlayerId: number;
   private readonly ownItems = [
-    ['Espada de acero', 41, 1, false, 2],
-    ['Flecha de hierro', 42, 37, false, 0],
+    ['Espada de acero', 41, 1, false, 2, 45, 10],
+    ['Flecha de hierro', 42, 37, false, 0, 1, 0],
     ['Poción curativa menor', 46, 4, false, 0],
-    ['Casco de cuero', 26, 1, true, 0],
-    ['Flor de montaña azul', 30, 6, false, 0],
+    ['Casco de cuero', 26, 1, true, 0, 60, 2],
+    ['Flor de montaña azul', 30, 6, false, 0, 2, 0.1],
     ['Lingote de hierro', 32, 12, false, 0],
   ].map(mockItem);
   private readonly stash = [
-    ['Arco largo de caza', 41, 1, true, 1],
-    ['Pergamino de tormenta de fuego', 23, 2, false, 0],
+    ['Arco largo de caza', 41, 1, true, 1, 530, 7],
+    ['Pergamino de tormenta de fuego', 23, 2, false, 0, 500, 0.5],
     ['Gema de alma común', 52, 3, false, 0],
     ['Espada de otro mod', 41, 1, false, 0],
   ].map((item, id) => ({
@@ -187,6 +197,20 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
     const item = this.stash.find(i => i.id === id);
     this.move(this.stash, this.ownItems, item, count);
     this.openStash();
+  }
+
+  /** The first other player agrees to everything, and plays at random. */
+  interact(targetId: number, kind: Interaction, value: number): void {
+    const answer = (answerKind: Interaction, answerValue: number) =>
+      setTimeout(
+        () => this.emit('interaction', targetId, answerKind, answerValue),
+        800,
+      );
+    if (kind === Interaction.ASK_TRADE || kind === Interaction.ASK_GAME) {
+      answer(Interaction.ACCEPT, kind);
+    } else if (kind === Interaction.MOVE) {
+      answer(Interaction.MOVE, Math.floor(Math.random() * 3));
+    }
   }
 
   private withIndexes(): StashItem[] {

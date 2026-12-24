@@ -2,15 +2,31 @@ import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { interval, takeUntil } from 'rxjs';
 import { Downed } from '../../models/downed';
 import { Grave, GraveDirection } from '../../models/grave';
+import { Interaction } from '../../models/interaction';
 import { ClientService } from '../../services/client.service';
 import { DestroyService } from '../../services/destroy.service';
-import { GroupService } from '../../services/group.service';
+import {
+  Announcement,
+  InteractionService,
+} from '../../services/interaction.service';
 import { StoreService } from '../../services/store.service';
 
-type Tip = 'TOGETHER' | 'LOOT' | 'ENEMIES' | 'DOWNED' | 'GRAVE';
+type Tip = 'TOGETHER' | 'LOOT' | 'ENEMIES' | 'GRAVE';
 
-const TIP_DURATION = 9000;
-const GRAVE_MESSAGE_DURATION = 6000;
+const TIP_DURATION = 7000;
+const ANNOUNCEMENT_DURATION = 4500;
+// Holding the key takes 3 seconds. In case their connection drops in the middle of it
+const HELP_TIMEOUT = 4500;
+// The game's compass: what it shows to each side of where the player faces, and how far apart that is in vh
+const COMPASS_ANGLE = 47;
+const COMPASS_SCALE = 0.418;
+// The distance is only told when looking right at it
+const FACING_ANGLE = 10;
+
+interface Fallen extends Downed {
+  /** What it started with. */
+  total: number;
+}
 
 /** What the game itself has no place for: fallen friends, lost gold, and a word on each the first time. */
 @Component({
@@ -22,22 +38,30 @@ const GRAVE_MESSAGE_DURATION = 6000;
   standalone: false,
 })
 export class CoopHudComponent implements OnInit {
+  readonly Interaction = Interaction;
   readonly reviving$ = this.client.revivingChange.asObservable();
-  /** Time left for the player, 0 while standing. */
-  public ownSeconds = 0;
-  public friends: Downed[] = [];
-  public grave: Grave | null = null;
-  public direction: GraveDirection | null = null;
-  public showGraveMessage = false;
+  readonly active$ = this.client.activationStateChange.asObservable();
+  readonly question$ = this.interactions.question$;
+  /** While the player is down. */
+  public own: Fallen | null = null;
+  public friends: Fallen[] = [];
+  /** Who is helping the player up. */
+  public helper = '';
+  /** Plays once each time a friend gets the player back up. */
+  public isRising = false;
+  public marker: { x: string; distance: number | null } | null = null;
+  public announcement: Announcement | null = null;
   public tip: Tip | null = null;
 
+  private hasGrave = false;
+  private helperTimer?: ReturnType<typeof setTimeout>;
+  private readonly announcements: Announcement[] = [];
   private readonly tips: Tip[] = [];
-  private graveTimer?: ReturnType<typeof setTimeout>;
 
   public constructor(
     private readonly client: ClientService,
     private readonly destroy$: DestroyService,
-    private readonly groupService: GroupService,
+    private readonly interactions: InteractionService,
     private readonly store: StoreService,
   ) {}
 
@@ -48,19 +72,37 @@ export class CoopHudComponent implements OnInit {
     this.client.downedChange
       .pipe(takeUntil(this.destroy$))
       .subscribe(downed => this.onDowned(downed));
+    this.client.helpedChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(({ playerId, state }) => this.onHelped(playerId, state));
+    this.client.helpedUpChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(id =>
+        this.interactions.announce('HELPED', { name: this.nameOf(id) }, true),
+      );
     this.client.graveChange
       .pipe(takeUntil(this.destroy$))
       .subscribe(grave => this.onGrave(grave));
     this.client.graveDirectionChange
       .pipe(takeUntil(this.destroy$))
-      .subscribe(direction => (this.direction = direction));
+      .subscribe(direction => this.onGraveDirection(direction));
+    this.interactions.announcement$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(announcement => {
+        this.announcements.push(announcement);
+        if (!this.announcement) {
+          this.showNextAnnouncement();
+        }
+      });
     this.client.connectionStateChange
       .pipe(takeUntil(this.destroy$))
       .subscribe(connected => {
         if (!connected) {
-          this.ownSeconds = 0;
+          this.own = null;
+          this.helper = '';
           this.friends = [];
-          this.grave = null;
+          this.hasGrave = false;
+          this.marker = null;
         }
       });
     interval(1000)
@@ -69,46 +111,73 @@ export class CoopHudComponent implements OnInit {
   }
 
   public nameOf(playerId: number): string {
-    return (
-      this.groupService.getMembers().find(p => p.id === playerId)?.name ?? ''
-    );
+    return this.interactions.nameOf(playerId);
   }
 
-  private onDowned({ playerId, seconds }: Downed): void {
-    if (playerId === this.client.localPlayerId) {
-      this.ownSeconds = seconds;
+  public answer(accepted: boolean): void {
+    this.interactions.answer(accepted);
+  }
+
+  private onDowned(downed: Downed): void {
+    const fallen = { ...downed, total: downed.seconds };
+    if (downed.playerId === this.client.localPlayerId) {
+      this.own = downed.seconds > 0 ? fallen : null;
+      this.helper = '';
       return;
     }
-    this.friends = this.friends.filter(f => f.playerId !== playerId);
-    if (seconds > 0) {
-      this.friends = [...this.friends, { playerId, seconds }];
-      this.explain('DOWNED');
+    this.friends = this.friends.filter(f => f.playerId !== downed.playerId);
+    if (downed.seconds > 0) {
+      this.friends = [...this.friends, fallen];
+    }
+  }
+
+  private onHelped(playerId: number, state: number): void {
+    const name = this.nameOf(playerId);
+    clearTimeout(this.helperTimer);
+    this.helper = state === 1 ? name : '';
+    if (state === 1) {
+      this.helperTimer = setTimeout(() => (this.helper = ''), HELP_TIMEOUT);
+    } else if (state === 2) {
+      this.own = null;
+      this.isRising = true;
+      this.interactions.announce('RISEN', { name }, true);
     }
   }
 
   private countDown(): void {
-    if (this.ownSeconds > 0) {
-      this.ownSeconds--;
+    const tick = (f: Fallen) => ({ ...f, seconds: f.seconds - 1 });
+    // The game decides when time is up, the bar just stays empty until then
+    if (this.own?.seconds > 0) {
+      this.own = tick(this.own);
     }
     if (this.friends.length) {
-      this.friends = this.friends
-        .map(f => ({ ...f, seconds: f.seconds - 1 }))
-        .filter(f => f.seconds > 0);
+      this.friends = this.friends.map(tick).filter(f => f.seconds > 0);
     }
   }
 
-  private onGrave(grave: Grave): void {
-    this.grave = grave;
-    this.direction = null;
-    this.showGraveMessage = grave.gold > 0 || grave.recovered > 0;
-    clearTimeout(this.graveTimer);
-    this.graveTimer = setTimeout(
-      () => (this.showGraveMessage = false),
-      GRAVE_MESSAGE_DURATION,
-    );
-    if (grave.gold > 0) {
+  private onGrave({ gold, place, recovered }: Grave): void {
+    this.hasGrave = gold > 0;
+    this.marker = null;
+    if (recovered > 0) {
+      this.interactions.announce('GOLD_RECOVERED', { gold: recovered });
+    } else if (gold > 0) {
+      this.interactions.announce(place ? 'GOLD_LOST_AT' : 'GOLD_LOST', {
+        gold,
+        place,
+      });
       this.explain('GRAVE');
     }
+  }
+
+  private onGraveDirection({ distance, angle }: GraveDirection): void {
+    const fromFront = ((((angle + 180) % 360) + 360) % 360) - 180;
+    this.marker =
+      this.hasGrave && distance >= 0 && Math.abs(fromFront) <= COMPASS_ANGLE
+        ? {
+            x: `${fromFront * COMPASS_SCALE}vh`,
+            distance: Math.abs(fromFront) <= FACING_ANGLE ? distance : null,
+          }
+        : null;
   }
 
   /** Shows each tip once ever, one after the other. */
@@ -129,6 +198,13 @@ export class CoopHudComponent implements OnInit {
     this.tip = this.tips.shift() ?? null;
     if (this.tip) {
       setTimeout(() => this.showNextTip(), TIP_DURATION);
+    }
+  }
+
+  private showNextAnnouncement(): void {
+    this.announcement = this.announcements.shift() ?? null;
+    if (this.announcement) {
+      setTimeout(() => this.showNextAnnouncement(), ANNOUNCEMENT_DURATION);
     }
   }
 }

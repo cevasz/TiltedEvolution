@@ -5,8 +5,9 @@
   inset: 0;
   pointer-events: none;
   color: var(--bone);
-  font-size: 1.2rem;
-  text-shadow: 0 1px 3px #000;
+  font-size: 1.4rem;
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
 }
 
 p {
@@ -14,135 +15,199 @@ p {
   line-height: env.$size-line;
 }
 
-.title {
-  font-size: 1.6rem;
+// Like the game announces quests and places
+.headline {
+  font-size: 2.8rem;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  // Letter spacing also comes after the last one
+  margin-right: -0.14em;
+  text-transform: uppercase;
 }
 
-.fallen,
-.friend-fallen,
-.helping {
-  position: absolute;
-  left: 50%;
-  bottom: 18vh;
-  width: 30rem;
-  margin-left: -15rem;
-  padding: 1.5rem 0;
-  text-align: center;
-  // The fallen lie right behind the text
-  background: radial-gradient(
-    closest-side,
-    rgba(20, 23, 26, 0.85),
-    rgba(20, 23, 26, 0.6) 55%,
-    transparent
-  );
+.rule {
+  position: relative;
+  width: 26rem;
+  height: 1px;
+  margin: 0.8rem auto;
+  background: linear-gradient(90deg, transparent, var(--bone), transparent);
+  animation: unfold 600ms ease-out;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: -0.25rem;
+    background: var(--bone);
+    transform: rotate(45deg);
+  }
+}
+
+@keyframes unfold {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 .fallen {
-  .title {
-    font-size: 2.6rem;
-  }
-
-  .seconds {
-    font-size: 4rem;
-    line-height: 1.2;
-    color: var(--blood-text);
-  }
-}
-
-.give-up {
-  margin-top: 0.8rem;
-
-  &.holding {
-    color: var(--brass);
-  }
-}
-
-// More than one fallen friend, one above the other
-.friend-fallen + .friend-fallen {
-  bottom: calc(18vh + 6rem);
-}
-
-.friend-fallen .title span {
-  margin-left: 0.4rem;
-  color: var(--blood-text);
-}
-
-kbd {
-  display: inline-block;
-  min-width: 1.7rem;
-  margin-right: 0.3rem;
-  padding: 0.25rem 0.4rem;
-  text-align: center;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-}
-
-.helping svg {
-  width: 5rem;
-  transform: rotate(-90deg);
-}
-
-circle {
-  fill: none;
-  stroke-width: 5;
-}
-
-.track {
-  stroke: rgba(20, 23, 26, 0.8);
-}
-
-.progress {
-  stroke: var(--brass);
-  stroke-dasharray: 176;
-  // As long as the game wants the key held, see CoopService
-  animation: help 3s linear forwards;
-}
-
-@keyframes help {
-  from {
-    stroke-dashoffset: 176;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.grave-message,
-.grave-direction {
   position: absolute;
-  top: 9vh;
   left: 0;
   right: 0;
-  text-align: center;
+  bottom: 17vh;
 }
 
-.grave-message {
+.hint {
+  color: #c9c4b6;
+}
+
+// The same bar the game has for health, which empties towards its middle
+.bar {
+  position: relative;
+  width: 21rem;
+  height: 1.2rem;
+  margin: 0.8rem auto;
+  background: url(../../../assets/images/group/healthbar.svg) center / contain
+    no-repeat;
+
+  > div {
+    position: absolute;
+    inset: 26% 6%;
+    background: linear-gradient(#d0584a, #7d1f18);
+    transition: transform 1s linear;
+  }
+
+  &.help > div {
+    background: linear-gradient(#e9d08e, #94712c);
+    // As long as the game wants the key held, see CoopService
+    animation: fill 3s linear;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+// Sight fades from the edges while down, and comes back along with a friend
+.dusk {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse,
+    rgba(25, 4, 3, 0.15) 25%,
+    rgba(15, 2, 2, 0.92)
+  );
+  transition: opacity 3s ease-in;
+  animation: appear 1.2s ease-out;
+
+  &.receding {
+    opacity: 0.25;
+  }
+}
+
+.dawn {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at bottom,
+    rgba(255, 233, 180, 0.6),
+    rgba(255, 233, 180, 0.12) 60%,
+    transparent
+  );
+  animation: dawn 1.6s ease-out forwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dawn {
+  from {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.question {
+  z-index: 1;
+
+  .answers {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-top: 0.6rem;
+  }
+
+  button {
+    font-size: 1.4rem;
+    color: var(--bone);
+    pointer-events: auto;
+  }
+}
+
+// On the game's compass, among its own markers
+.marker {
+  position: absolute;
+  left: 50%;
+  top: 4.1vh;
+  width: 8vh;
+  margin-left: -4vh;
+
+  svg {
+    display: block;
+    width: 2.2vh;
+    margin: 0 auto;
+    fill: #e2c67e;
+    filter: drop-shadow(0 0 2px #000);
+  }
+
+  span {
+    display: block;
+    margin-top: 1.4vh;
+    font-size: 1.1rem;
+  }
+}
+
+.announcement {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 15vh;
+  animation: announce 4.5s ease-in-out both;
+}
+
+p.announcement {
   font-size: 1.6rem;
 }
 
-.grave-direction {
-  color: var(--brass);
+.tip {
+  animation-duration: 7s;
+}
 
-  svg {
-    width: 1.9rem;
-    margin-right: 0.5rem;
-    vertical-align: middle;
-    fill: currentColor;
-    stroke: #000;
+@keyframes announce {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
   }
 }
 
-.tip {
-  position: absolute;
-  right: 2rem;
-  top: 22vh;
-  width: 24rem;
-  padding: 1rem 1.3rem;
-  background: rgba(20, 23, 26, 0.9);
-  border-left: 3px solid var(--brass);
-  text-shadow: none;
-
-  .title {
-    color: var(--brass);
+@media (prefers-reduced-motion: reduce) {
+  .dawn {
+    display: none;
   }
 }

@@ -1,5 +1,6 @@
 @use 'sass:color';
 @use 'env';
+@use 'mixins/selected';
 
 @use 'functions/mod';
 
@@ -80,8 +81,7 @@
     max-width: 38rem;
   }
 
-  &[data-popup='server'] > app-window,
-  &[data-popup='stash'] > app-window {
+  &[data-popup='server'] > app-window {
     max-width: calc(100% - 2rem);
   }
 }
@@ -100,8 +100,8 @@
   width: 25rem;
   padding: 1.5rem 1.8rem 1.2rem;
   color: var(--bone);
-  background: rgba(20, 23, 26, 0.92);
-  border-right: 6px double var(--iron);
+  background: rgba(0, 0, 0, 0.78);
+  border-right: 1px solid rgba(230, 224, 208, 0.35);
 }
 
 app-constellations {
@@ -118,13 +118,12 @@ app-constellations {
     padding: 0.55rem 0.8rem;
     font-size: 1.5rem;
     text-align: left;
-    border-left: 3px solid transparent;
 
     &:hover:not([disabled]),
     &:focus-visible,
     &[data-style-active='true'] {
-      background: rgba(194, 163, 92, 0.14);
-      border-color: var(--brass);
+      @include selected.selected;
+      outline: none;
     }
   }
 }

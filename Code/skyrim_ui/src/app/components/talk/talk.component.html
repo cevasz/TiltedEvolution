@@ -1,0 +1,20 @@
+<h1>{{ name }}</h1>
+@if ((asked$ | async) !== null) {
+  <p role="status">
+    {{ 'COMPONENT.TALK.WAITING' | transloco: { name } }}
+  </p>
+  <button class="topic selected" (click)="back()">
+    {{ 'COMPONENT.TALK.CANCEL' | transloco }}
+  </button>
+} @else {
+  @for (topic of topics; track topic; let i = $index) {
+    <button
+      class="topic"
+      [class.selected]="i === selected"
+      (mouseenter)="selected = i"
+      (click)="choose(topic)"
+    >
+      {{ 'COMPONENT.TALK.' + topic | transloco }}
+    </button>
+  }
+}

@@ -1,101 +1,90 @@
-<h1>{{ 'COMPONENT.STASH.TITLE' | transloco }}</h1>
-<p class="info" [class.refused]="refused" role="status">
-  {{
-    (refused ? 'COMPONENT.STASH.REFUSED' : 'COMPONENT.STASH.INFO') | transloco
-  }}
-</p>
-
-<div class="filters">
-  @for (filter of filters; track filter) {
-    <button
-      (click)="setFilter(filter)"
-      [attr.aria-pressed]="(filter$ | async) === filter"
-    >
-      {{ 'COMPONENT.STASH.FILTER.' + filter | transloco }}
-    </button>
-  }
-</div>
-
-<div class="sides">
-  <section class="own">
-    <h2>{{ 'COMPONENT.STASH.OWN' | transloco }}</h2>
-    <ul>
-      @for (item of ownItems$ | async; track item.id) {
-        <li>
-          <button
-            class="item"
-            (click)="deposit(item, 1)"
-            [title]="'COMPONENT.STASH.DEPOSIT' | transloco"
-          >
-            <ng-container
-              *ngTemplateOutlet="label; context: { $implicit: item }"
-            ></ng-container>
-          </button>
-          @if (item.count > 1) {
-            <button class="all" (click)="deposit(item, item.count)">
-              {{ 'COMPONENT.STASH.MOVE_ALL' | transloco }}
-            </button>
-          }
-        </li>
-      } @empty {
-        <li class="empty">{{ 'COMPONENT.STASH.OWN_EMPTY' | transloco }}</li>
+@for (side of sides; track side.title) {
+  <section
+    [class.active]="side === active"
+    [attr.aria-label]="
+      'COMPONENT.STASH.' + side.title | transloco: { name: partner }
+    "
+  >
+    <h1>
+      {{ 'COMPONENT.STASH.' + side.title | transloco: { name: partner } }}
+    </h1>
+    <div class="filters">
+      @for (name of filters; track name) {
+        <button
+          (click)="setFilter(name)"
+          [attr.aria-pressed]="filter === name"
+          [title]="'COMPONENT.STASH.FILTER.' + name | transloco"
+          [attr.aria-label]="'COMPONENT.STASH.FILTER.' + name | transloco"
+        >
+          <app-item-icon [icon]="name"></app-item-icon>
+        </button>
       }
-    </ul>
-  </section>
-
-  <section class="stored">
-    <h2>{{ 'COMPONENT.STASH.STORED' | transloco }}</h2>
-    <ul>
-      @for (item of stash$ | async; track item.id) {
-        <li>
-          <button
-            class="item"
-            (click)="withdraw(item, 1)"
-            [disabled]="item.missing"
-            [title]="
-              (item.missing
-                ? 'COMPONENT.STASH.MISSING'
-                : 'COMPONENT.STASH.TAKE'
-              ) | transloco
-            "
-          >
-            <ng-container
-              *ngTemplateOutlet="label; context: { $implicit: item }"
-            ></ng-container>
-            <span class="owner">{{
-              item.missing
-                ? ('COMPONENT.STASH.MISSING' | transloco)
-                : ('COMPONENT.STASH.FROM' | transloco: { name: item.owner })
-            }}</span>
-          </button>
-          @if (item.count > 1 && !item.missing) {
-            <button class="all" (click)="withdraw(item, item.count)">
-              {{ 'COMPONENT.STASH.MOVE_ALL' | transloco }}
-            </button>
-          }
-        </li>
+      <span>{{ 'COMPONENT.STASH.FILTER.' + filter | transloco }}</span>
+    </div>
+    <div class="row head">
+      <span></span>
+      <span>{{ 'COMPONENT.STASH.NAME' | transloco }}</span>
+      <span>
+        @if (!side.isOwn) {
+          {{ 'COMPONENT.STASH.OWNER' | transloco }}
+        }
+      </span>
+      <span>{{ 'COMPONENT.STASH.WEIGHT' | transloco }}</span>
+      <span>{{ 'COMPONENT.STASH.VALUE' | transloco }}</span>
+    </div>
+    <div class="list">
+      @for (item of side.items; track item.id; let i = $index) {
+        <button
+          class="row"
+          [class.selected]="side === active && i === side.selected"
+          [class.missing]="item.missing"
+          (mouseenter)="select(side, i)"
+          (click)="select(side, i); move(false)"
+        >
+          <app-item-icon [icon]="item.type"></app-item-icon>
+          <span class="name">
+            <span [class.enchanted]="item.enchanted">{{ item.name }}</span>
+            @if (item.quality) {
+              {{
+                'COMPONENT.STASH.QUALITY.' +
+                  (item.quality > 6 ? 6 : item.quality) | transloco
+              }}
+            }
+            @if (item.count > 1) {
+              ({{ item.count }})
+            }
+          </span>
+          <span class="owner">{{
+            item.missing ? ('COMPONENT.STASH.MISSING' | transloco) : item.owner
+          }}</span>
+          <span>{{
+            item.weight === undefined ? '' : (item.weight | number: '1.0-1')
+          }}</span>
+          <span>{{ item.value }}</span>
+        </button>
       } @empty {
-        <li class="empty">{{ 'COMPONENT.STASH.EMPTY' | transloco }}</li>
+        <p>{{ 'COMPONENT.STASH.' + side.empty | transloco }}</p>
       }
-    </ul>
+    </div>
   </section>
-</div>
+}
 
-<button class="back" (click)="close()" data-style-ornament="simple">
-  {{ 'COMPONENT.SETTINGS.BACK' | transloco }}
-</button>
-
-<ng-template #label let-item>
-  <span class="name" [class.enchanted]="item.enchanted">
-    {{ item.name }}
-    @if (item.quality) {
-      <span class="quality">{{
-        'COMPONENT.STASH.QUALITY.' + (item.quality > 6 ? 6 : item.quality)
-          | transloco
-      }}</span>
-    }
-  </span>
-  @if (item.count > 1) {
-    <span class="count">{{ item.count }}</span>
+<footer>
+  @if (refused) {
+    <p role="status">{{ 'COMPONENT.STASH.REFUSED' | transloco }}</p>
   }
-</ng-template>
+  <button (click)="move(false)">
+    <kbd>E</kbd
+    >{{ 'COMPONENT.STASH.' + (active.isOwn ? 'DEPOSIT' : 'TAKE') | transloco }}
+  </button>
+  <button (click)="move(true)">
+    <kbd>R</kbd>{{ 'COMPONENT.STASH.MOVE_ALL' | transloco }}
+  </button>
+  <span
+    ><kbd>A</kbd><kbd>D</kbd>{{ 'COMPONENT.STASH.SWITCH' | transloco }}</span
+  >
+  <span><kbd>Q</kbd>{{ 'COMPONENT.STASH.CATEGORY' | transloco }}</span>
+  <button (click)="close()">
+    <kbd>Esc</kbd>{{ 'COMPONENT.SETTINGS.BACK' | transloco }}
+  </button>
+</footer>

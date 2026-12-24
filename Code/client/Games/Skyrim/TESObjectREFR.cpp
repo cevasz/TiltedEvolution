@@ -1091,6 +1091,17 @@ bool TP_MAKE_THISCALL(HookActivate, TESObjectREFR, TESObjectREFR* apActivator, u
 {
     Actor* pActivator = Cast<Actor>(apActivator);
 
+    // Friends have nothing to say as an NPC, the mod has a conversation of its own for them
+    if (pActivator && pActivator->GetExtension()->IsLocalPlayer())
+    {
+        Actor* pFriend = Cast<Actor>(apThis);
+        if (pFriend && pFriend->GetExtension()->IsRemotePlayer())
+        {
+            World::Get().GetRunner().Queue([cFormId = apThis->formID]() { World::Get().GetCoopService().TalkTo(cFormId); });
+            return false;
+        }
+    }
+
     // Exclude books from activation since only reading them removes them from the cell
     // Note: Books are now unsynced 
     if (pActivator && apThis->baseForm->formType != FormType::Book)

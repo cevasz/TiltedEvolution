@@ -1,74 +1,116 @@
-@if (ownSeconds > 0) {
+@if (own) {
+  <div class="dusk" [class.receding]="helper"></div>
   <div class="fallen" role="status">
-    <p class="title">{{ 'COMPONENT.COOP_HUD.YOU_FELL' | transloco }}</p>
-    <p class="seconds">{{ ownSeconds }}</p>
-    <p>{{ 'COMPONENT.COOP_HUD.WAIT_FOR_HELP' | transloco }}</p>
-    <p class="give-up" [class.holding]="reviving$ | async">
-      <kbd>E</kbd> {{ 'COMPONENT.COOP_HUD.HOLD_TO_GIVE_UP' | transloco }}
+    <p class="headline">{{ 'COMPONENT.COOP_HUD.YOU_FELL' | transloco }}</p>
+    <div class="rule"></div>
+    @if (helper) {
+      <p>
+        {{ 'COMPONENT.COOP_HUD.HELPED_BY' | transloco: { name: helper } }}
+      </p>
+      <ng-container *ngTemplateOutlet="helpBar"></ng-container>
+    } @else if (reviving$ | async) {
+      <p>{{ 'COMPONENT.COOP_HUD.GIVING_UP' | transloco }}</p>
+      <ng-container *ngTemplateOutlet="helpBar"></ng-container>
+    } @else {
+      <p>{{ 'COMPONENT.COOP_HUD.WAIT_FOR_HELP' | transloco }}</p>
+      <ng-container
+        *ngTemplateOutlet="timeBar; context: { $implicit: own }"
+      ></ng-container>
+      <p class="hint">
+        <kbd>E</kbd>{{ 'COMPONENT.COOP_HUD.HOLD_TO_GIVE_UP' | transloco }}
+      </p>
+    }
+  </div>
+} @else if (reviving$ | async) {
+  <div class="fallen" role="status">
+    <p>
+      {{
+        'COMPONENT.COOP_HUD.HELPING'
+          | transloco
+            : { name: friends.length === 1 ? nameOf(friends[0].playerId) : '' }
+      }}
+    </p>
+    <ng-container *ngTemplateOutlet="helpBar"></ng-container>
+  </div>
+} @else if (friends.length) {
+  <div class="fallen" role="status">
+    @for (friend of friends; track friend.playerId) {
+      <p>
+        {{
+          'COMPONENT.COOP_HUD.FRIEND_FELL'
+            | transloco: { name: nameOf(friend.playerId) }
+        }}
+      </p>
+      <ng-container
+        *ngTemplateOutlet="timeBar; context: { $implicit: friend }"
+      ></ng-container>
+    }
+    <p class="hint">
+      <kbd>E</kbd>{{ 'COMPONENT.COOP_HUD.HOLD_TO_HELP' | transloco }}
     </p>
   </div>
-} @else {
-  @if (reviving$ | async) {
-    <div class="helping">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <circle class="track" cx="32" cy="32" r="28" />
-        <circle class="progress" cx="32" cy="32" r="28" />
-      </svg>
-      <p>{{ 'COMPONENT.COOP_HUD.HELPING' | transloco }}</p>
+} @else if (question$ | async; as question) {
+  <div class="fallen question" role="alertdialog">
+    <p>
+      {{
+        'COMPONENT.COOP_HUD.' +
+          (question.kind === Interaction.ASK_TRADE ? 'ASK_TRADE' : 'ASK_GAME')
+          | transloco: { name: nameOf(question.playerId) }
+      }}
+    </p>
+    <div class="answers">
+      <button (click)="answer(true)">
+        <kbd>Y</kbd>{{ 'COMPONENT.COOP_HUD.ACCEPT' | transloco }}
+      </button>
+      <button (click)="answer(false)">
+        <kbd>N</kbd>{{ 'COMPONENT.COOP_HUD.DECLINE' | transloco }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (isRising) {
+  <div class="dawn" (animationend)="isRising = false"></div>
+}
+
+@if (marker) {
+  <div class="marker" [style.transform]="'translateX(' + marker.x + ')'">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill-rule="evenodd"
+        d="M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zm0 2.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 6l4.5 6-4.5 6-4.5-6z"
+      />
+    </svg>
+    @if (marker.distance !== null) {
+      <span>{{ marker.distance }} m</span>
+    }
+  </div>
+}
+
+@if (announcement) {
+  @if (announcement.title) {
+    <div class="announcement" role="status">
+      <p class="headline">{{ announcement.title }}</p>
+      <div class="rule"></div>
+      <p>{{ announcement.text }}</p>
     </div>
   } @else {
-    @for (friend of friends; track friend.playerId) {
-      <div class="friend-fallen" role="status">
-        <p class="title">
-          {{
-            'COMPONENT.COOP_HUD.FRIEND_FELL'
-              | transloco: { name: nameOf(friend.playerId) }
-          }}
-          <span>{{ friend.seconds }}</span>
-        </p>
-        <p><kbd>E</kbd> {{ 'COMPONENT.COOP_HUD.HOLD_TO_HELP' | transloco }}</p>
-      </div>
-    }
+    <p class="announcement" role="status">{{ announcement.text }}</p>
   }
-
-  @if (grave && showGraveMessage) {
-    <p class="grave-message" role="status">
-      @if (grave.recovered > 0) {
-        {{
-          'COMPONENT.COOP_HUD.GOLD_RECOVERED'
-            | transloco: { gold: grave.recovered }
-        }}
-      } @else if (grave.place) {
-        {{
-          'COMPONENT.COOP_HUD.GOLD_LOST_AT'
-            | transloco: { gold: grave.gold, place: grave.place }
-        }}
-      } @else {
-        {{ 'COMPONENT.COOP_HUD.GOLD_LOST' | transloco: { gold: grave.gold } }}
-      }
-    </p>
-  } @else if (grave?.gold && direction && direction.distance >= 0) {
-    <div class="grave-direction">
-      <svg
-        viewBox="0 0 24 24"
-        [style.transform]="'rotate(' + direction.angle + 'deg)'"
-        aria-hidden="true"
-      >
-        <path d="M12 2 19 20 12 16 5 20Z" />
-      </svg>
-      {{
-        'COMPONENT.COOP_HUD.GOLD_AT'
-          | transloco: { gold: grave!.gold, distance: direction.distance }
-      }}
-    </div>
-  }
+} @else if (tip && !(active$ | async)) {
+  <p class="announcement tip" role="status">
+    {{ 'COMPONENT.COOP_HUD.TIP.' + tip | transloco }}
+  </p>
 }
 
-@if (tip) {
-  <aside class="tip" role="status">
-    <p class="title">
-      {{ 'COMPONENT.COOP_HUD.TIP.' + tip + '.TITLE' | transloco }}
-    </p>
-    <p>{{ 'COMPONENT.COOP_HUD.TIP.' + tip + '.TEXT' | transloco }}</p>
-  </aside>
-}
+<ng-template #timeBar let-fallen>
+  <div class="bar">
+    <div
+      [style.transform]="'scaleX(' + fallen.seconds / fallen.total + ')'"
+    ></div>
+  </div>
+</ng-template>
+
+<ng-template #helpBar>
+  <div class="bar help"><div></div></div>
+</ng-template>

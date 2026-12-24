@@ -21,6 +21,8 @@
 #include <Messages/NotifyDowned.h>
 #include <Messages/NotifyRevive.h>
 #include <Messages/RequestDowned.h>
+#include <Messages/NotifyInteraction.h>
+#include <Messages/RequestInteraction.h>
 #include <Messages/RequestRevive.h>
 
 #include <Setting.h>
@@ -38,6 +40,7 @@ PlayerService::PlayerService(World& aWorld, entt::dispatcher& aDispatcher) noexc
     , m_playerLevelConnection(aDispatcher.sink<PacketEvent<PlayerLevelRequest>>().connect<&PlayerService::OnPlayerLevelRequest>(this))
     , m_downedConnection(aDispatcher.sink<PacketEvent<RequestDowned>>().connect<&PlayerService::OnRequestDowned>(this))
     , m_reviveConnection(aDispatcher.sink<PacketEvent<RequestRevive>>().connect<&PlayerService::OnRequestRevive>(this))
+    , m_interactionConnection(aDispatcher.sink<PacketEvent<RequestInteraction>>().connect<&PlayerService::OnRequestInteraction>(this))
 {
 }
 
@@ -248,5 +251,20 @@ void PlayerService::OnRequestRevive(const PacketEvent<RequestRevive>& acMessage)
 
     NotifyRevive notify{};
     notify.PlayerId = acMessage.pPlayer->GetId();
+    notify.State = acMessage.Packet.State;
     pDowned->Send(notify);
+}
+
+void PlayerService::OnRequestInteraction(const PacketEvent<RequestInteraction>& acMessage) const noexcept
+{
+    const auto& cParty = acMessage.pPlayer->GetParty();
+    if (!cParty.JoinedPartyId)
+        return;
+
+    NotifyInteraction notify{};
+    notify.PlayerId = acMessage.pPlayer->GetId();
+    notify.TargetId = acMessage.Packet.TargetId;
+    notify.Kind = acMessage.Packet.Kind;
+    notify.Value = acMessage.Packet.Value;
+    GameServer::Get()->SendToParty(notify, cParty, acMessage.pPlayer);
 }

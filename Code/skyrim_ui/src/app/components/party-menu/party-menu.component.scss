@@ -32,7 +32,7 @@ hr {
 
 .party-menu-button {
   padding: 0.5rem 0.7rem;
-  background-color: rgba(194, 163, 92, 0.16);
+  border: 1px solid var(--iron);
   width: 100%;
   margin-bottom: 0.5rem;
 
@@ -74,7 +74,7 @@ hr {
 
     .user-action-button {
       padding: 0.5rem 0.7rem;
-      background-color: rgba(194, 163, 92, 0.16);
+      border: 1px solid var(--iron);
       margin-left: 5%;
     }
   }

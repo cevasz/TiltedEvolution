@@ -1,0 +1,54 @@
+<div class="table">
+  <div class="side" [class.winner]="result === 'WON'">
+    <p>{{ 'COMPONENT.DUEL.YOU' | transloco }}</p>
+    <div class="hand" [class.beat]="beat">
+      @if (ownMove !== null) {
+        <app-item-icon [icon]="moves[ownMove]"></app-item-icon>
+      }
+    </div>
+  </div>
+  <p class="score">{{ ownScore }}<span></span>{{ otherScore }}</p>
+  <div class="side" [class.winner]="result === 'LOST'">
+    <p>{{ name }}</p>
+    <div class="hand" [class.beat]="beat">
+      @if (otherMove !== null) {
+        <app-item-icon [icon]="moves[otherMove]"></app-item-icon>
+      }
+    </div>
+  </div>
+</div>
+
+<p class="status" role="status">
+  @if (hasLeft) {
+    {{ 'COMPONENT.DUEL.LEFT' | transloco: { name } }}
+  } @else if (result) {
+    {{ 'COMPONENT.DUEL.' + result | transloco: { name } }}
+  } @else if (beat) {
+    {{ 'COMPONENT.DUEL.' + moves[beat - 1] | transloco }}
+  } @else if (ownMove !== null) {
+    {{ 'COMPONENT.DUEL.WAITING' | transloco: { name } }}
+  } @else {
+    {{ 'COMPONENT.DUEL.CHOOSE' | transloco }}
+  }
+</p>
+
+@if (!hasLeft) {
+  <div class="moves">
+    @for (move of moves; track move; let i = $index) {
+      <button
+        (click)="play(i)"
+        [disabled]="ownMove !== null && !result"
+        [class.chosen]="ownMove === i"
+      >
+        <app-item-icon [icon]="move"></app-item-icon>
+        <span
+          ><kbd>{{ i + 1 }}</kbd>
+          {{ 'COMPONENT.DUEL.' + move | transloco }}</span
+        >
+      </button>
+    }
+  </div>
+}
+<button class="leave" (click)="close()">
+  <kbd>Esc</kbd> {{ 'COMPONENT.DUEL.LEAVE' | transloco }}
+</button>

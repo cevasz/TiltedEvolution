@@ -10,6 +10,7 @@ struct PlayerRespawnRequest;
 struct PlayerLevelRequest;
 struct RequestDowned;
 struct RequestRevive;
+struct RequestInteraction;
 
 /**
  * @brief Handles player specific actions that might change the information needed by other clients about that player.
@@ -29,6 +30,7 @@ protected:
     void OnPlayerLevelRequest(const PacketEvent<PlayerLevelRequest>& acMessage) const noexcept;
     void OnRequestDowned(const PacketEvent<RequestDowned>& acMessage) const noexcept;
     void OnRequestRevive(const PacketEvent<RequestRevive>& acMessage) const noexcept;
+    void OnRequestInteraction(const PacketEvent<RequestInteraction>& acMessage) const noexcept;
 
 private:
     World& m_world;
@@ -40,4 +42,5 @@ private:
     entt::scoped_connection m_playerLevelConnection;
     entt::scoped_connection m_downedConnection;
     entt::scoped_connection m_reviveConnection;
+    entt::scoped_connection m_interactionConnection;
 };

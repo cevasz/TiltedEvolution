@@ -7,4 +7,6 @@ export enum View {
   SETTINGS,
   PLAYER_MANAGER,
   STASH,
+  TALK,
+  DUEL,
 }

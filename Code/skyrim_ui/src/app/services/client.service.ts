@@ -96,6 +96,21 @@ export class ClientService implements OnDestroy {
   /** Whether the player is helping someone up right now. */
   public revivingChange = new BehaviorSubject(false);
 
+  /** A friend stopped (0), started (1) or finished (2) helping the player up. */
+  public helpedChange = new Subject<{ playerId: number; state: number }>();
+
+  /** The player helped this friend up. */
+  public helpedUpChange = new Subject<number>();
+
+  public talkChange = new Subject<number>();
+  public interactionChange = new Subject<{
+    playerId: number;
+    kind: number;
+    value: number;
+  }>();
+  /** Whether the player agrees to what a friend asked, by key. */
+  public answerChange = new Subject<boolean>();
+
   public graveChange = new Subject<Grave>();
 
   public graveDirectionChange = new Subject<GraveDirection>();
@@ -229,6 +244,23 @@ export class ClientService implements OnDestroy {
     skyrimtogether.on('reviving', state =>
       this.zone.run(() => this.revivingChange.next(state)),
     );
+    skyrimtogether.on('helped', (playerId, state) =>
+      this.zone.run(() => this.helpedChange.next({ playerId, state })),
+    );
+    skyrimtogether.on('helpedUp', playerId =>
+      this.zone.run(() => this.helpedUpChange.next(playerId)),
+    );
+    skyrimtogether.on('talk', playerId =>
+      this.zone.run(() => this.talkChange.next(playerId)),
+    );
+    skyrimtogether.on('interaction', (playerId, kind, value) =>
+      this.zone.run(() =>
+        this.interactionChange.next({ playerId, kind, value }),
+      ),
+    );
+    skyrimtogether.on('answer', accepted =>
+      this.zone.run(() => this.answerChange.next(accepted)),
+    );
     skyrimtogether.on('grave', (gold, place, recovered) =>
       this.zone.run(() => this.graveChange.next({ gold, place, recovered })),
     );
@@ -282,6 +314,11 @@ export class ClientService implements OnDestroy {
     skyrimtogether.off('stashRefused');
     skyrimtogether.off('downed');
     skyrimtogether.off('reviving');
+    skyrimtogether.off('helped');
+    skyrimtogether.off('helpedUp');
+    skyrimtogether.off('talk');
+    skyrimtogether.off('interaction');
+    skyrimtogether.off('answer');
     skyrimtogether.off('grave');
     skyrimtogether.off('graveDirection');
   }
@@ -366,6 +403,13 @@ export class ClientService implements OnDestroy {
    */
   public depositItem(id: number, count: number): void {
     skyrimtogether.stashDeposit(id, count);
+  }
+
+  /**
+   * Tell a player something, see models/interaction.ts.
+   */
+  public interact(targetId: number, kind: number, value: number): void {
+    skyrimtogether.interact(targetId, kind, value);
   }
 
   /**

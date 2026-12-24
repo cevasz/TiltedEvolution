@@ -2,6 +2,7 @@
 
 #include <Services/CoopService.h>
 
+#include <Services/InputService.h>
 #include <Services/OverlayService.h>
 #include <Services/TransportService.h>
 
@@ -10,18 +11,22 @@
 
 #include <Messages/NotifyDowned.h>
 #include <Messages/NotifyGrave.h>
+#include <Messages/NotifyInteraction.h>
 #include <Messages/NotifyRevive.h>
 #include <Messages/NotifyStash.h>
 #include <Messages/NotifyStashTransfer.h>
 #include <Messages/RequestDowned.h>
 #include <Messages/RequestGraveRecovery.h>
+#include <Messages/RequestInteraction.h>
 #include <Messages/RequestRevive.h>
 #include <Messages/RequestStash.h>
 
 #include <BSGraphics/BSGraphicsRenderer.h>
+#include <Camera/PlayerCamera.h>
 #include <Components.h>
 #include <Forms/TESObjectCELL.h>
 #include <Forms/TESWorldSpace.h>
+#include <Misc/BSFixedString.h>
 #include <OverlayApp.hpp>
 #include <PlayerCharacter.h>
 #include <World.h>
@@ -40,10 +45,29 @@ constexpr float cGraveDistance = 200.f;
 // Long enough to be back on their feet, for who fell right where they come back
 constexpr std::chrono::seconds cGraveDelay{6};
 constexpr int cHelpKey = 'E';
+constexpr int cYesKey = 'Y';
+constexpr int cNoKey = 'N';
+constexpr std::chrono::seconds cQuestionTime{20};
+constexpr std::chrono::seconds cGestureTime{6};
 
-bool IsHelpKeyDown() noexcept
+// In the order of the UI's list
+constexpr const char* cGestures[]{"IdleWave", "IdleSilentBow", "IdleSalute", "IdleApplaud2", "IdleLaugh", "IdleDrink", "IdleComeThisWay", "IdleCiceroDance1"};
+
+// From powerof3's CommonLibSSE (RE/T/TESValueForm.h, RE/T/TESWeightForm.h)
+struct ValueForm
 {
-    return (GetAsyncKeyState(cHelpKey) & 0x8000) && BSGraphics::GetMainWindow()->IsForeground() && !World::Get().GetOverlayService().GetActive();
+    void* pVtable;
+    int32_t Value;
+};
+struct WeightForm
+{
+    void* pVtable;
+    float Weight;
+};
+
+bool IsKeyDown(const int aKey) noexcept
+{
+    return (GetAsyncKeyState(aKey) & 0x8000) && BSGraphics::GetMainWindow()->IsForeground() && !World::Get().GetOverlayService().GetActive();
 }
 
 void Execute(const char* acpEvent, const CefRefPtr<CefListValue>& acArguments) noexcept
@@ -52,12 +76,17 @@ void Execute(const char* acpEvent, const CefRefPtr<CefListValue>& acArguments) n
         pOverlay->ExecuteAsync(acpEvent, acArguments);
 }
 
-CefRefPtr<CefDictionaryValue> ToCef(const uint32_t aId, const char* acpName, const uint32_t aFormType, const Inventory::Entry& acItem) noexcept
+CefRefPtr<CefDictionaryValue> ToCef(const uint32_t aId, const char* acpName, TESForm* apForm, const Inventory::Entry& acItem) noexcept
 {
     auto pItem = CefDictionaryValue::Create();
     pItem->SetInt("id", static_cast<int>(aId));
     pItem->SetString("name", acpName);
-    pItem->SetInt("type", static_cast<int>(aFormType));
+    pItem->SetInt("type", apForm ? static_cast<int>(apForm->formType) : 0);
+    // Potions have neither of their own, the game adds them up from their effects
+    if (const auto* pValue = apForm ? reinterpret_cast<const ValueForm*>(Cast<TESValueForm>(apForm)) : nullptr)
+        pItem->SetInt("value", pValue->Value);
+    if (const auto* pWeight = apForm ? reinterpret_cast<const WeightForm*>(Cast<TESWeightForm>(apForm)) : nullptr)
+        pItem->SetDouble("weight", pWeight->Weight);
     pItem->SetInt("count", acItem.Count);
     pItem->SetBool("enchanted", acItem.ExtraEnchantId != GameId{});
     // Stored as a multiplier: 1.1 is Fine, 1.6 is Legendary
@@ -77,6 +106,7 @@ CoopService::CoopService(World& aWorld, entt::dispatcher& aDispatcher, Transport
     m_downedConnection = aDispatcher.sink<NotifyDowned>().connect<&CoopService::OnDowned>(this);
     m_reviveConnection = aDispatcher.sink<NotifyRevive>().connect<&CoopService::OnRevive>(this);
     m_graveConnection = aDispatcher.sink<NotifyGrave>().connect<&CoopService::OnGrave>(this);
+    m_interactionConnection = aDispatcher.sink<NotifyInteraction>().connect<&CoopService::OnInteraction>(this);
 }
 
 void CoopService::OnUpdate(const UpdateEvent& acEvent) noexcept
@@ -99,9 +129,12 @@ void CoopService::OnUpdate(const UpdateEvent& acEvent) noexcept
     }
 
     RunRevive(acEvent.Delta);
+    RunQuestion();
+    RunGestures();
 
     m_graveTimer += acEvent.Delta;
-    if (m_graveTimer >= 0.25)
+    // Its marker moves along the compass, that has to look smooth
+    if (m_graveTimer >= 0.05)
     {
         m_graveTimer = 0.0;
         RunGrave();
@@ -122,6 +155,8 @@ void CoopService::OnDisconnected(const DisconnectedEvent&) noexcept
 
     m_downedPlayers.clear();
     m_isHopeless = true;
+    m_helpedPlayer = 0;
+    m_questionEnd = {};
     ShowReviveProgress(0.f);
 
     m_graveGold = 0;
@@ -149,7 +184,7 @@ Vector<CoopService::Friend> CoopService::GetStandingFriends() const noexcept
     return friends;
 }
 
-float CoopService::GetDistanceTo(const uint32_t aPlayerId) const noexcept
+Actor* CoopService::GetPlayerActor(const uint32_t aPlayerId) const noexcept
 {
     auto view = m_world.view<FormIdComponent, PlayerComponent, RemoteComponent>();
     for (const auto entity : view)
@@ -159,10 +194,16 @@ float CoopService::GetDistanceTo(const uint32_t aPlayerId) const noexcept
 
         Actor* pActor = Cast<Actor>(TESForm::GetById(view.get<FormIdComponent>(entity).Id));
         if (pActor && pActor->GetNiNode())
-            return glm::distance(glm::vec3(pActor->position), glm::vec3(PlayerCharacter::Get()->position));
+            return pActor;
     }
 
-    return std::numeric_limits<float>::max();
+    return nullptr;
+}
+
+float CoopService::GetDistanceTo(const uint32_t aPlayerId) const noexcept
+{
+    const Actor* pActor = GetPlayerActor(aPlayerId);
+    return pActor ? glm::distance(glm::vec3(pActor->position), glm::vec3(PlayerCharacter::Get()->position)) : std::numeric_limits<float>::max();
 }
 
 void CoopService::RunScaling() noexcept
@@ -200,7 +241,7 @@ void CoopService::SendOwnItems() noexcept
         if (!pName || !*pName)
             continue;
 
-        pItems->SetDictionary(m_ownItems.size(), ToCef(static_cast<uint32_t>(m_ownItems.size()), pName, static_cast<uint32_t>(pForm->formType), item));
+        pItems->SetDictionary(m_ownItems.size(), ToCef(static_cast<uint32_t>(m_ownItems.size()), pName, pForm, item));
         m_ownItems.push_back(item);
     }
 
@@ -260,7 +301,7 @@ void CoopService::OnStash(const NotifyStash& acMessage) const noexcept
         TESForm* pForm = TESForm::GetById(m_world.GetModSystem().GetGameId(cItem.Item.BaseId));
         const char* pName = pForm ? pForm->GetName() : nullptr;
 
-        auto pItem = ToCef(cItem.Id, pName && *pName ? pName : cItem.Name.c_str(), pForm ? static_cast<uint32_t>(pForm->formType) : 0, cItem.Item);
+        auto pItem = ToCef(cItem.Id, pName && *pName ? pName : cItem.Name.c_str(), pForm, cItem.Item);
         pItem->SetString("owner", cItem.Owner.c_str());
         pItem->SetBool("missing", !pForm);
         pItems->SetDictionary(i, pItem);
@@ -323,10 +364,29 @@ void CoopService::OnDowned(const NotifyDowned& acMessage) noexcept
     ShowDowned(acMessage.PlayerId, acMessage.Seconds);
 }
 
-void CoopService::OnRevive(const NotifyRevive&) noexcept
+void CoopService::OnRevive(const NotifyRevive& acMessage) noexcept
 {
-    if (m_isDown)
-        m_wasRevived = true;
+    if (!m_isDown)
+        return;
+
+    m_wasRevived |= acMessage.State == ReviveState::kDone;
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetInt(0, static_cast<int>(acMessage.PlayerId));
+    pArguments->SetInt(1, static_cast<int>(acMessage.State));
+    Execute("helped", pArguments);
+}
+
+void CoopService::HelpUp(const uint32_t aPlayerId) noexcept
+{
+    if (aPlayerId == m_helpedPlayer)
+        return;
+
+    RequestRevive request{};
+    request.PlayerId = aPlayerId ? aPlayerId : m_helpedPlayer;
+    request.State = aPlayerId ? ReviveState::kHelping : ReviveState::kStopped;
+    m_transport.Send(request);
+    m_helpedPlayer = aPlayerId;
 }
 
 void CoopService::RunRevive(const double aDelta) noexcept
@@ -346,10 +406,11 @@ void CoopService::RunRevive(const double aDelta) noexcept
 
     if (m_isDown)
     {
+        HelpUp(0);
         if (m_isHopeless)
             return;
 
-        m_holdTime = IsHelpKeyDown() ? m_holdTime + aDelta : 0.0;
+        m_holdTime = IsKeyDown(cHelpKey) ? m_holdTime + aDelta : 0.0;
         ShowReviveProgress(static_cast<float>(m_holdTime / cReviveTime));
         m_isHopeless = m_holdTime >= cReviveTime || GetStandingFriends().empty();
         return;
@@ -357,6 +418,7 @@ void CoopService::RunRevive(const double aDelta) noexcept
 
     if (m_downedPlayers.empty())
     {
+        HelpUp(0);
         m_holdTime = 0.0;
         ShowReviveProgress(0.f);
         return;
@@ -374,7 +436,8 @@ void CoopService::RunRevive(const double aDelta) noexcept
         }
     }
 
-    m_holdTime = closest != 0 && IsHelpKeyDown() ? m_holdTime + aDelta : 0.0;
+    m_holdTime = closest != 0 && IsKeyDown(cHelpKey) ? m_holdTime + aDelta : 0.0;
+    HelpUp(m_holdTime > 0.0 ? closest : 0);
     ShowReviveProgress(static_cast<float>(m_holdTime / cReviveTime));
 
     if (m_holdTime < cReviveTime)
@@ -385,7 +448,133 @@ void CoopService::RunRevive(const double aDelta) noexcept
 
     RequestRevive request{};
     request.PlayerId = closest;
+    request.State = ReviveState::kDone;
     m_transport.Send(request);
+    m_helpedPlayer = 0;
+
+    // They get up in a moment, holding the key for longer doesn't start over
+    m_downedPlayers.erase(closest);
+    auto pArguments = CefListValue::Create();
+    pArguments->SetInt(0, static_cast<int>(closest));
+    Execute("helpedUp", pArguments);
+}
+
+void CoopService::TalkTo(const uint32_t aFormId) noexcept
+{
+    // The key also helps up those who are down
+    if (m_isDown || !m_transport.IsConnected() || m_world.GetIntroService().IsRunning() || !m_world.GetPartyService().IsInParty())
+        return;
+
+    auto view = m_world.view<FormIdComponent, PlayerComponent, RemoteComponent>();
+    for (const auto entity : view)
+    {
+        const uint32_t cPlayerId = view.get<PlayerComponent>(entity).Id;
+        if (view.get<FormIdComponent>(entity).Id != aFormId || m_downedPlayers.contains(cPlayerId))
+            continue;
+
+        auto pArguments = CefListValue::Create();
+        pArguments->SetInt(0, static_cast<int>(cPlayerId));
+        Execute("talk", pArguments);
+        InputService::SetUIActive(true);
+        return;
+    }
+}
+
+void CoopService::Interact(const uint32_t aTargetId, const InteractionKind aKind, const uint32_t aValue) noexcept
+{
+    if (aKind == InteractionKind::kAccept || aKind == InteractionKind::kDecline)
+        m_questionEnd = {};
+    else if (aKind == InteractionKind::kGesture)
+        PlayGesture(PlayerCharacter::Get(), aValue);
+
+    RequestInteraction request{};
+    request.TargetId = aTargetId;
+    request.Kind = static_cast<uint32_t>(aKind);
+    request.Value = aValue;
+    m_transport.Send(request);
+}
+
+void CoopService::OnInteraction(const NotifyInteraction& acMessage) noexcept
+{
+    const auto cKind = static_cast<InteractionKind>(acMessage.Kind);
+    if (cKind == InteractionKind::kGesture)
+    {
+        if (Actor* pActor = GetPlayerActor(acMessage.PlayerId))
+            PlayGesture(pActor, acMessage.Value);
+        return;
+    }
+
+    if (acMessage.TargetId != m_transport.GetLocalPlayerId())
+        return;
+
+    if (cKind == InteractionKind::kAskTrade || cKind == InteractionKind::kAskGame)
+        m_questionEnd = std::chrono::steady_clock::now() + cQuestionTime;
+    else if (cKind == InteractionKind::kDecline)
+        m_questionEnd = {};
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetInt(0, static_cast<int>(acMessage.PlayerId));
+    pArguments->SetInt(1, static_cast<int>(acMessage.Kind));
+    pArguments->SetInt(2, static_cast<int>(acMessage.Value));
+    Execute("interaction", pArguments);
+}
+
+void CoopService::RunQuestion() noexcept
+{
+    if (std::chrono::steady_clock::now() >= m_questionEnd)
+        return;
+
+    const bool cIsAccepted = IsKeyDown(cYesKey);
+    if (!cIsAccepted && !IsKeyDown(cNoKey))
+        return;
+
+    m_questionEnd = {};
+    auto pArguments = CefListValue::Create();
+    pArguments->SetBool(0, cIsAccepted);
+    Execute("answer", pArguments);
+
+    // After the UI knows what to open, it would show the chat otherwise
+    if (cIsAccepted)
+        InputService::SetUIActive(true);
+}
+
+void CoopService::PlayGesture(Actor* apActor, const uint32_t aGesture) noexcept
+{
+    if (aGesture >= std::size(cGestures) || apActor->IsInCombat())
+        return;
+
+    // Players would only see their own gesture from the outside
+    if (apActor == PlayerCharacter::Get())
+    {
+        if (!m_gestures.contains(apActor->formID))
+            m_wasFirstPerson = !PlayerCamera::Get()->IsThirdPerson();
+        PlayerCamera::Get()->ForceThirdPerson();
+    }
+
+    BSFixedString gestureEvent(cGestures[aGesture]);
+    apActor->SendAnimationEvent(&gestureEvent);
+    m_gestures[apActor->formID] = std::chrono::steady_clock::now() + cGestureTime;
+}
+
+void CoopService::RunGestures() noexcept
+{
+    for (auto it = m_gestures.begin(); it != m_gestures.end();)
+    {
+        if (std::chrono::steady_clock::now() < it->second)
+        {
+            ++it;
+            continue;
+        }
+
+        if (Actor* pActor = Cast<Actor>(TESForm::GetById(it->first)))
+        {
+            BSFixedString stopEvent("IdleForceDefaultState");
+            pActor->SendAnimationEvent(&stopEvent);
+            if (pActor == PlayerCharacter::Get() && m_wasFirstPerson)
+                PlayerCamera::Get()->ForceFirstPerson();
+        }
+        it = m_gestures.erase(it);
+    }
 }
 
 void CoopService::ShowDowned(const uint32_t aPlayerId, const uint32_t aSeconds) const noexcept
@@ -398,7 +587,7 @@ void CoopService::ShowDowned(const uint32_t aPlayerId, const uint32_t aSeconds) 
 
 void CoopService::ShowReviveProgress(const float aProgress) noexcept
 {
-    // The UI fills the ring by itself, it only has to know when that starts and stops
+    // The UI fills the bar by itself, it only has to know when that starts and stops
     const float cProgress = aProgress > 0.f ? 1.f : 0.f;
     if (cProgress == m_shownProgress)
         return;
@@ -467,9 +656,8 @@ void CoopService::RunGrave() noexcept
             m_isRecovering = m_transport.Send(RequestGraveRecovery());
 
         distance = static_cast<int32_t>(cLength / cUnitsPerMeter);
-        // Steps of 5 degrees, the UI doesn't have to redraw for less
         const float cDegrees = (std::atan2(cOffset.x, cOffset.y) - pPlayer->rotation.z) * 180.f / std::numbers::pi_v<float>;
-        angle = static_cast<int32_t>(std::lround(cDegrees / 5.f)) * 5;
+        angle = static_cast<int32_t>(std::lround(cDegrees));
     }
 
     if (distance == m_shownDistance && angle == m_shownAngle)

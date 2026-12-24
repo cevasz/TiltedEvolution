@@ -1,8 +1,9 @@
 #pragma once
 
 #include "Message.h"
+#include <Structs/ReviveState.h>
 
-//! Helps a downed player up.
+//! Helps a downed player up. They get to see who is at it, so this is also sent when it starts and stops.
 struct RequestRevive final : ClientMessage
 {
     static constexpr ClientOpcode Opcode = kRequestRevive;
@@ -15,7 +16,8 @@ struct RequestRevive final : ClientMessage
     void SerializeRaw(TiltedPhoques::Buffer::Writer& aWriter) const noexcept override;
     void DeserializeRaw(TiltedPhoques::Buffer::Reader& aReader) noexcept override;
 
-    bool operator==(const RequestRevive& acRhs) const noexcept { return GetOpcode() == acRhs.GetOpcode() && PlayerId == acRhs.PlayerId; }
+    bool operator==(const RequestRevive& acRhs) const noexcept { return GetOpcode() == acRhs.GetOpcode() && PlayerId == acRhs.PlayerId && State == acRhs.State; }
 
     uint32_t PlayerId{};
+    ReviveState State{};
 };

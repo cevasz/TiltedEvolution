@@ -243,7 +243,20 @@ interface SkyrimTogether {
     callback: (playerId: number, seconds: number) => void,
   ): void;
 
-  on(event: 'reviving', callback: (state: boolean) => void): void;
+  on(event: 'reviving' | 'answer', callback: (state: boolean) => void): void;
+
+  /** A friend stopped (0), started (1) or finished (2) helping the player up. */
+  on(
+    event: 'helped',
+    callback: (playerId: number, state: number) => void,
+  ): void;
+
+  on(event: 'helpedUp' | 'talk', callback: (playerId: number) => void): void;
+
+  on(
+    event: 'interaction',
+    callback: (playerId: number, kind: number, value: number) => void,
+  ): void;
 
   on(
     event: 'grave',
@@ -297,6 +310,11 @@ interface SkyrimTogether {
       | 'stashRefused'
       | 'downed'
       | 'reviving'
+      | 'answer'
+      | 'helped'
+      | 'helpedUp'
+      | 'talk'
+      | 'interaction'
       | 'grave'
       | 'graveDirection'
       | 'ownAddress',
@@ -535,6 +553,9 @@ interface SkyrimTogether {
 
   /** Take an item out of the stash. */
   stashWithdraw(id: number, count: number): void;
+
+  /** Tell a player something, see models/interaction.ts. */
+  interact(targetId: number, kind: number, value: number): void;
 
   /** Tell the game this page is listening for events. */
   uiReady(): void;

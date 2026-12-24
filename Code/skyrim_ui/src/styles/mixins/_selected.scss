@@ -1,0 +1,21 @@
+// How the game marks what is selected: light across the row between two hairlines, all fading out at the ends
+@mixin selected {
+  $line: linear-gradient(
+    90deg,
+    transparent,
+    rgba(230, 224, 208, 0.7) 20%,
+    rgba(230, 224, 208, 0.7) 60%,
+    transparent
+  );
+
+  background:
+    $line top / 100% 1px no-repeat,
+    $line bottom / 100% 1px no-repeat,
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(230, 224, 208, 0.15) 20%,
+      rgba(230, 224, 208, 0.15) 60%,
+      transparent
+    );
+}

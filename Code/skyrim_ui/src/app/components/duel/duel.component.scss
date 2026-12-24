@@ -1,0 +1,105 @@
+@use 'env';
+@use 'mixins/selected';
+
+// Low on the screen, between the two who play
+:host {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7vh 0 4vh;
+  text-shadow: 0 1px 4px #000;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.82) 35%);
+}
+
+p {
+  margin: 0;
+}
+
+.table {
+  display: grid;
+  grid-template-columns: 16rem auto 16rem;
+  align-items: center;
+  text-align: center;
+  font-size: 1.4rem;
+}
+
+.side {
+  color: var(--ash);
+
+  &.winner {
+    color: var(--brass);
+  }
+}
+
+.hand {
+  height: 6.5rem;
+  padding-top: 1rem;
+  font-size: 5rem;
+
+  &.beat {
+    animation: beat 450ms ease-in-out infinite;
+  }
+}
+
+@keyframes beat {
+  50% {
+    transform: translateY(-1rem);
+  }
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 2.6rem;
+
+  span {
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--ash);
+    transform: rotate(45deg);
+  }
+}
+
+.status {
+  margin: 1.2rem 0;
+  font-size: 1.6rem;
+  line-height: env.$size-line;
+}
+
+.moves {
+  display: flex;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    width: 11rem;
+    padding: 0.9rem 0;
+    font-size: 1.3rem;
+
+    app-item-icon {
+      font-size: 2.4rem;
+    }
+
+    &:hover:not([disabled]),
+    &:focus-visible,
+    &.chosen {
+      @include selected.selected;
+      outline: none;
+    }
+
+    &.chosen {
+      opacity: 1;
+    }
+  }
+}
+
+.leave {
+  margin-top: 1rem;
+}

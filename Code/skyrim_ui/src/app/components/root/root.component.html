@@ -19,7 +19,10 @@
     class="app-notification-popup"
   ></app-notification-popup-container>
   <app-notifications [@notifications]="!(active$ | async)"></app-notifications>
-  <div [@controls]="active$ | async" class="app-root-controls">
+  <div
+    [@controls]="(active$ | async) && !(isFullScreen$ | async)"
+    class="app-root-controls"
+  >
     <app-constellations [found]="hasCompany$ | async"></app-constellations>
     <nav class="app-root-menu">
       @if (connected$ | async) {
@@ -108,9 +111,13 @@
         </app-popup>
       }
       @case (RootView.STASH) {
-        <app-popup data-popup="stash">
-          <app-stash (done)="closeView()"></app-stash>
-        </app-popup>
+        <app-stash (done)="closeView()"></app-stash>
+      }
+      @case (RootView.TALK) {
+        <app-talk></app-talk>
+      }
+      @case (RootView.DUEL) {
+        <app-duel></app-duel>
       }
       @case (RootView.PLAYER_MANAGER) {
         <app-popup data-popup="playerManager">

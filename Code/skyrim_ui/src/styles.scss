@@ -385,3 +385,16 @@ hr {
     transition: none !important;
   }
 }
+
+// A key to press, drawn like the game's own button art
+kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  margin-right: 0.35em;
+  padding: 0.28em 0.4em;
+  text-align: center;
+  text-shadow: none;
+  color: #14171a;
+  background: var(--bone);
+  border-radius: 3px;
+}

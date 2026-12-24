@@ -71,6 +71,13 @@ bool OverlayClient::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefR
                     cIsDeposit ? coopService.Deposit(cId, cCount) : coopService.Withdraw(cId, cCount);
                 });
         }
+        else if (eventName == "interact")
+        {
+            const auto cTargetId = static_cast<uint32_t>(eventArgs->GetInt(0));
+            const auto cKind = static_cast<InteractionKind>(eventArgs->GetInt(1));
+            const auto cValue = static_cast<uint32_t>(eventArgs->GetInt(2));
+            World::Get().GetRunner().Queue([cTargetId, cKind, cValue]() { World::Get().GetCoopService().Interact(cTargetId, cKind, cValue); });
+        }
         else if (eventName == "startJourney")
             World::Get().GetRunner().Queue([]() { World::Get().GetIntroService().StartJourney(false); });
         else if (eventName == "uiReady")

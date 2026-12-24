@@ -162,18 +162,15 @@
       "WAITING_INFO": "El viaje empieza solo en cuanto llegue."
     },
     "STASH": {
-      "TITLE": "Baúl compartido",
-      "INFO": "Lo que dejes aquí lo puede coger cualquiera del grupo, y seguirá aquí la próxima vez que juguéis.",
       "REFUSED": "Ese objeto no se ha podido mover. Puede que tu amigo se haya adelantado o que el baúl esté lleno.",
       "OWN": "Lo que llevas",
       "STORED": "En el baúl",
       "OWN_EMPTY": "No llevas nada de este tipo que se pueda guardar.",
-      "EMPTY": "Aquí no hay nada. Pulsa un objeto tuyo para guardarlo.",
-      "DEPOSIT": "Guardar en el baúl",
-      "TAKE": "Coger del baúl",
-      "MOVE_ALL": "Todo",
-      "FROM": "De {{name}}",
-      "MISSING": "Es de un mod que no tienes",
+      "EMPTY": "Todavía no hay nada. Deja aquí lo que quieras compartir.",
+      "DEPOSIT": "Dejar",
+      "TAKE": "Coger",
+      "MOVE_ALL": "Todos",
+      "MISSING": "Mod que no tienes",
       "FILTER": {
         "ALL": "Todo",
         "WEAPONS": "Armas",
@@ -189,41 +186,78 @@
         "4": "(impecable)",
         "5": "(épico)",
         "6": "(legendario)"
-      }
+      },
+      "TRADE": "Intercambio con {{name}}",
+      "NAME": "Nombre",
+      "OWNER": "De",
+      "WEIGHT": "Peso",
+      "VALUE": "Valor",
+      "SWITCH": "Cambiar de lado",
+      "CATEGORY": "Categoría"
     },
     "COOP_HUD": {
       "YOU_FELL": "Has caído",
-      "WAIT_FOR_HELP": "Aguanta. Tu amigo todavía puede levantarte.",
+      "WAIT_FOR_HELP": "Tu compañero aún puede levantarte",
+      "HOLD_TO_GIVE_UP": "Mantener para rendirse",
+      "GIVING_UP": "Te rindes",
+      "HELPED_BY": "{{name}} te está levantando",
       "FRIEND_FELL": "{{name}} ha caído",
-      "HOLD_TO_HELP": "Acércate y mantenla pulsada para levantarle",
-      "HELPING": "Levantando a tu amigo",
-      "GOLD_LOST": "Has perdido {{gold}} de oro. Vuelve a por él.",
-      "GOLD_LOST_AT": "Has perdido {{gold}} de oro en {{place}}. Vuelve a por él.",
-      "GOLD_RECOVERED": "Has recuperado {{gold}} de oro",
-      "GOLD_AT": "{{gold}} de oro a {{distance}} m",
-      "TIP": {
-        "TOGETHER": {
-          "TITLE": "Ya no viajas en solitario",
-          "TEXT": "Pulsa F2 para hablar con tu grupo, ver dónde está o abrir el baúl compartido."
-        },
-        "LOOT": {
-          "TITLE": "A cada cual, su botín",
-          "TEXT": "Los dos encontráis vuestras propias recompensas en cofres y enemigos. Lo que quieras ceder, guárdalo en el baúl."
-        },
-        "ENEMIES": {
-          "TITLE": "Más duros de pelar",
-          "TEXT": "Los enemigos aguantan y pegan más cuando lucháis codo con codo."
-        },
-        "DOWNED": {
-          "TITLE": "Nadie se queda atrás",
-          "TEXT": "Un amigo caído resiste unos segundos. Llega hasta él y mantén E para levantarle."
-        },
-        "GRAVE": {
-          "TITLE": "Tu oro te espera",
-          "TEXT": "Queda donde caíste. Si mueres otra vez antes de recogerlo, se pierde para siempre."
-        }
+      "HOLD_TO_HELP": "Mantener a su lado para levantarle",
+      "HELPING": "Levantando a {{name}}",
+      "RISEN": {
+        "TITLE": "De nuevo en pie",
+        "TEXT": "{{name}} te ha levantado"
       },
-      "HOLD_TO_GIVE_UP": "Mantenla pulsada para rendirte"
+      "HELPED": {
+        "TITLE": "Compañero salvado",
+        "TEXT": "{{name}} vuelve a la lucha"
+      },
+      "GOLD_LOST": "Has perdido {{gold}} de oro",
+      "GOLD_LOST_AT": "Has perdido {{gold}} de oro en {{place}}",
+      "GOLD_RECOVERED": "Has recuperado {{gold}} de oro",
+      "ASK_TRADE": "{{name}} quiere intercambiar cosas contigo",
+      "ASK_GAME": "{{name}} te reta a piedra, papel o tijera",
+      "ACCEPT": "Aceptar",
+      "DECLINE": "Ahora no",
+      "DECLINED": "{{name}} no puede ahora",
+      "DICE_WON": "Los dados te dan la razón: {{own}} contra {{other}} de {{name}}",
+      "DICE_LOST": "Los dados le dan la razón a {{name}}: {{other}} contra {{own}}",
+      "TIP": {
+        "TOGETHER": "Habla con tu compañero para intercambiar objetos o pasar el rato. Con F2 se abre el menú del grupo.",
+        "LOOT": "Cada uno encuentra su propio botín. Lo que quieras ceder, déjalo en el baúl compartido.",
+        "ENEMIES": "Los enemigos aguantan y pegan más cuando lucháis juntos.",
+        "GRAVE": "Tu oro queda donde caíste. Si mueres antes de recogerlo, se pierde."
+      }
+    },
+    "TALK": {
+      "WAITING": "Esperando a que {{name}} responda…",
+      "CANCEL": "Déjalo, otro día.",
+      "TRADE": "Necesitamos intercambiar cosas.",
+      "DUEL": "¿Echamos un piedra, papel o tijera?",
+      "DICE": "Que decidan los dados.",
+      "GESTURES": "(Hacer un gesto)",
+      "BYE": "Nada, sigamos.",
+      "WAVE": "(Saludar con la mano)",
+      "BOW": "(Hacer una reverencia)",
+      "SALUTE": "(Cuadrarse)",
+      "APPLAUD": "(Aplaudir)",
+      "LAUGH": "(Reírse)",
+      "DRINK": "(Beber a su salud)",
+      "COME": "(Pedir que te siga)",
+      "DANCE": "(Bailar como Cicero)"
+    },
+    "DUEL": {
+      "YOU": "Tú",
+      "CHOOSE": "Elige sin que te vea",
+      "WAITING": "{{name}} se lo está pensando",
+      "ROCK": "Piedra",
+      "PAPER": "Papel",
+      "SCISSORS": "Tijera",
+      "WON": "Ganas la ronda",
+      "LOST": "{{name}} gana la ronda",
+      "DRAW": "Empate",
+      "LEFT": "{{name}} ya no quiere jugar",
+      "LEAVE": "Dejar de jugar"
     }
   },
   "SERVICE": {
