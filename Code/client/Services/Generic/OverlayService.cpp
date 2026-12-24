@@ -42,6 +42,31 @@
 #include <Forms/TESWorldSpace.h>
 #include <Forms/TESObjectCELL.h>
 #include <Games/ActorExtension.h>
+#include <Games/TES.h>
+
+namespace
+{
+// The game's own language, unless that's the default one. Proton says the system is in English no matter what
+CefString GetLanguage() noexcept
+{
+    constexpr std::pair<const char*, const char*> cLanguages[]{{"SPANISH", "es"}, {"FRENCH", "fr"},  {"GERMAN", "de"},  {"JAPANESE", "ja"},
+                                                               {"POLISH", "pl"},  {"RUSSIAN", "ru"}, {"CHINESE", "zh-CN"}};
+
+    const Setting* pSetting = INISettingCollection::Get()->GetSetting("sLanguage:General");
+    if (const char* pName = pSetting ? reinterpret_cast<const char*>(pSetting->data) : nullptr)
+    {
+        for (const auto& [cpName, cpCode] : cLanguages)
+        {
+            if (_stricmp(pName, cpName) == 0)
+                return cpCode;
+        }
+    }
+
+    wchar_t locale[LOCALE_NAME_MAX_LENGTH]{};
+    GetUserDefaultLocaleName(locale, LOCALE_NAME_MAX_LENGTH);
+    return locale;
+}
+} // namespace
 
 using TiltedPhoques::OverlayRenderHandler;
 using TiltedPhoques::OverlayRenderHandlerD3D11;
@@ -358,12 +383,9 @@ void OverlayService::RunMainMenuUpdates() noexcept
 
     m_inMainMenu = cInMainMenu;
 
-    if (wchar_t locale[LOCALE_NAME_MAX_LENGTH]; GetUserDefaultLocaleName(locale, LOCALE_NAME_MAX_LENGTH))
-    {
-        auto pLanguage = CefListValue::Create();
-        pLanguage->SetString(0, locale);
-        m_pOverlay->ExecuteAsync("systemLanguage", pLanguage);
-    }
+    auto pLanguage = CefListValue::Create();
+    pLanguage->SetString(0, GetLanguage());
+    m_pOverlay->ExecuteAsync("systemLanguage", pLanguage);
 
     auto pAddress = CefListValue::Create();
     pAddress->SetString(0, HostService::GetAddress());
