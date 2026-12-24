@@ -28,6 +28,9 @@ struct IntroService
     // Leaves the main menu for a new game, and joins the server again once on the cart
     void StartJourney() noexcept;
 
+    // Starts the new game. The world loads during this call and queues tasks, so it can't be a task itself
+    void RunMainMenuUpdates() noexcept;
+
     // Keeps a remote player on the free seat of the local cart. Everyone's cart is a bit ahead or behind, so the
     // position they send would leave them floating next to it. Returns false when the actor isn't on the cart.
     bool HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) noexcept;
@@ -52,6 +55,7 @@ private:
     bool m_editorOpen = false;
     bool m_hasBag = false;
     bool m_onJourney = false;
+    bool m_startPending = false;
     bool m_joinPending = false;
     double m_joinTimer = 0.0;
 

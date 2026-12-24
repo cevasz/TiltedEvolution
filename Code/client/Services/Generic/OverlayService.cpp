@@ -324,6 +324,7 @@ void OverlayService::RunMainMenuUpdates() noexcept
             m_transport.Poll();
         m_world.GetSessionService().Update();
         m_world.GetRunner().OnUpdate(UpdateEvent(0.0));
+        m_world.GetIntroService().RunMainMenuUpdates();
     }
 
     if (cInMainMenu == m_inMainMenu)

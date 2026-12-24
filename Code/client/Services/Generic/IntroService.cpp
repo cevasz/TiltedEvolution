@@ -152,7 +152,15 @@ void IntroService::StartJourney() noexcept
     // Joined again once there's a character in the world
     m_transport.Close();
     InputService::SetUIActive(false);
+    m_startPending = true;
+}
 
+void IntroService::RunMainMenuUpdates() noexcept
+{
+    if (!m_startPending)
+        return;
+
+    m_startPending = false;
     if (!StartNewGame())
         spdlog::error("Couldn't start a new game from the main menu, the player has to");
 }
