@@ -592,7 +592,7 @@ void CharacterService::OnCharacterSpawn(const CharacterSpawnRequest& acMessage) 
         {
             // Players and npcs with temporary ref ids and base ids (usually random events)
             pNpc = TESNPC::Create(acMessage.AppearanceBuffer, acMessage.ChangeFlags);
-            FaceGenSystem::Setup(m_world, *entity, acMessage.FaceTints);
+            FaceGenSystem::Setup(m_world, *entity, pNpc, acMessage.FaceTints);
         }
 
         pActor = Actor::Create(pNpc);
@@ -1681,7 +1681,7 @@ Actor* CharacterService::CreateCharacterForEntity(entt::entity aEntity) const no
         else
         {
             pNpc = TESNPC::Create(acMessage.AppearanceBuffer, acMessage.ChangeFlags);
-            FaceGenSystem::Setup(m_world, aEntity, acMessage.FaceTints);
+            FaceGenSystem::Setup(m_world, aEntity, pNpc, acMessage.FaceTints);
         }
 
         pActor = Actor::Create(pNpc);

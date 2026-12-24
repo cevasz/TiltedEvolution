@@ -34,6 +34,8 @@ constexpr uint32_t cAliasCart = 117;
 
 // Someone further away than this isn't on their cart along with us
 constexpr float cMaxCartDistance = 8192.f;
+// The game unloads what is too far from its own position, even when the cart carries its body
+constexpr float cMaxPassengerLag = 512.f;
 // What "tcl" sets on a reference
 constexpr uint32_t cCollisionsDisabled = 1 << 4;
 // Friends that would stand closer than this are shown a step to the side
@@ -136,13 +138,15 @@ void SetVehicle(Actor* apActor, TESObjectREFR* apVehicle) noexcept
 
 // Has the cart carry the actor. Passengers all stand on its origin and their animation moves them to their seat, so the
 // game ties them to it without an offset. Tied again with one, this passenger sits like Ralof but next to him.
-bool TieToCart(Actor* apActor, TESObjectREFR* apCart) noexcept
+void SeatOnCart(Actor* apActor, TESObjectREFR* apCart) noexcept
 {
     NiNode* pBody = apActor->GetNiNode();
     NiNode* pCart = apCart->GetNiNode();
     if (!pBody || !pCart)
-        return false;
+        return;
 
+    apActor->ForcePosition(apCart->position);
+    apActor->SetRotation(0.f, 0.f, apCart->rotation.z);
     SetVehicle(apActor, apCart);
 
     using TTie = void*(const BSPointerHandle<TESObjectREFR>*, NiNode*, const BSPointerHandle<TESObjectREFR>*, NiNode*, const NiTransform*, bool);
@@ -152,7 +156,7 @@ bool TieToCart(Actor* apActor, TESObjectREFR* apCart) noexcept
     seat.Translation = cFreeSeat;
     const auto cActorHandle = apActor->GetHandle();
     const auto cCartHandle = apCart->GetHandle();
-    return s_tie.Get()(&cActorHandle, pBody, &cCartHandle, pCart, &seat, true) != nullptr;
+    s_tie.Get()(&cActorHandle, pBody, &cCartHandle, pCart, &seat, true);
 }
 } // namespace
 
@@ -364,11 +368,12 @@ bool IntroService::HoldInCart(Actor* apActor, const glm::vec3& acSentPosition) n
         m_isSeated = apActor->SendAnimationEvent(&sitEvent);
         if (m_isSeated)
         {
-            apActor->ForcePosition(pCart->position);
-            apActor->SetRotation(0.f, 0.f, pCart->rotation.z);
-            spdlog::info("Remote player {:X} takes the free seat on the cart, tied: {}", m_passengerId, TieToCart(apActor, pCart));
+            SeatOnCart(apActor, pCart);
+            spdlog::info("Remote player {:X} takes the free seat on the cart", m_passengerId);
         }
     }
+    else if (glm::distance(static_cast<const glm::vec3&>(apActor->position), static_cast<const glm::vec3&>(pCart->position)) > cMaxPassengerLag)
+        SeatOnCart(apActor, pCart);
 
     return true;
 }
