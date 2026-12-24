@@ -199,6 +199,13 @@ void ProcessKeyboard(uint16_t aKey, uint16_t aScanCode, cef_key_event_type_t aTy
         }
         else if (aType == KEYEVENT_KEYUP)
         {
+            // The same key press can arrive as both WM_INPUT and WM_KEYUP
+            static ULONGLONG s_lastToggle = 0;
+            const ULONGLONG cNow = GetTickCount64();
+            if (cNow - s_lastToggle < 150)
+                return;
+            s_lastToggle = cNow;
+
             SetUIActive(overlay, pRenderer, !active);
         }
     }
@@ -387,6 +394,12 @@ LRESULT CALLBACK InputService::WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
                 ProcessMouseButton(static_cast<uint16_t>(position.x), static_cast<uint16_t>(position.y), MBT_MIDDLE, false);
             }
         }
+    }
+    // Raw input only starts once DInputHook sees a toggle key, which other overlays can prevent
+    else if (uMsg == WM_KEYUP && (wParam == VK_F2 || (wParam == VK_CONTROL && (lParam & (1 << 24)))))
+    {
+        spdlog::info("Toggle key message, in game: {}, UI active: {}", s_pOverlay->GetInGame(), active);
+        ProcessKeyboard(static_cast<uint16_t>(wParam), (lParam >> 16) & 0xFF, KEYEVENT_KEYUP, lParam & (1 << 24), false);
     }
     else if (uMsg == WM_CHAR)
     {
