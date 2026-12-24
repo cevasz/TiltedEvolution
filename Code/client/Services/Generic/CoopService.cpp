@@ -250,7 +250,8 @@ void CoopService::RunSave() noexcept
     // what was taken out of it.
     m_isSaveNeeded = false;
     GLOBAL_PAPYRUS_FUNCTION(void, Game, RequestAutosave);
-    s_pRequestAutosave();
+    if (s_pRequestAutosave)
+        s_pRequestAutosave();
 }
 
 void CoopService::OpenStash() noexcept

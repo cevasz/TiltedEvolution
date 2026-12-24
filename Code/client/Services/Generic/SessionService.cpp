@@ -24,8 +24,9 @@ constexpr std::chrono::milliseconds cTimeAtFriendsServer{5000};
 constexpr int cMaxExtraTime = 2000;
 // In the game one side gives up well before the other, or both would end up hosting when they start together
 constexpr std::chrono::milliseconds cTimeUntilHosting[]{std::chrono::milliseconds{9000}, std::chrono::milliseconds{4000}};
-// Even so both may have ended up hosting. By the end of this the friend has surely decided, so one side looks again
-constexpr std::chrono::milliseconds cTimeAlone{10000};
+// Even so both may have ended up hosting. By the end of this the friend has surely decided, so they take turns to look
+// again: a firewall may let only one of them in
+constexpr std::chrono::milliseconds cTimeAlone[]{std::chrono::milliseconds{22000}, std::chrono::milliseconds{10000}};
 } // namespace
 
 SessionService::SessionService(World& aWorld, entt::dispatcher& aDispatcher, TransportService& aTransport) noexcept
@@ -44,7 +45,8 @@ void SessionService::Meet(const std::string& acFriendEndpoint) noexcept
 
     // Any order both sides agree on works
     const bool cIsFirst = HostService::GetAddress() + ":" < m_friendEndpoint;
-    m_canLookAgain = cIsFirst;
+    m_canLookAgain = true;
+    m_timeAlone = cTimeAlone[cIsFirst];
     if (!m_isLobby)
     {
         Visit(false);
@@ -104,7 +106,7 @@ void SessionService::Update() noexcept
     pArguments->SetString(0, HostService::GetAddress());
     m_world.GetOverlayService().GetOverlayApp()->ExecuteAsync("hostAddress", pArguments);
     Visit(true);
-    m_leaveTime = std::chrono::steady_clock::now() + cTimeAlone;
+    m_leaveTime = std::chrono::steady_clock::now() + m_timeAlone;
     if (!m_canLookAgain)
         Stop();
 }

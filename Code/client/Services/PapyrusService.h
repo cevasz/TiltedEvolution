@@ -52,6 +52,8 @@ template <class Return, class... Args> struct GlobalPapyrusFunction
 
     Return operator()(Args... args) const noexcept { return m_pFunction(GameVM::Get()->virtualMachine, std::forward<Args>(args)...); }
 
+    explicit operator bool() const noexcept { return m_pFunction != nullptr; }
+
 private:
     TFunction m_pFunction;
 };

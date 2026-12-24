@@ -39,6 +39,7 @@ private:
     bool m_isLobby = false;
     bool m_atOwnServer = false;
     bool m_canLookAgain = false;
+    std::chrono::milliseconds m_timeAlone{};
     std::string m_friendEndpoint{};
     std::chrono::steady_clock::time_point m_leaveTime{};
 
