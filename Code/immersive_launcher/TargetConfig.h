@@ -17,7 +17,8 @@ struct TargetConfig
 
 // clang-format off
 
-static constexpr TargetConfig CurrentTarget{ L"Skyrim Special Edition", 489830, 0x40000000 };
+// The game's image takes 60 MB. Windows charges every process for all of this up front, used or not
+static constexpr TargetConfig CurrentTarget{ L"Skyrim Special Edition", 489830, 0x8000000 };
 #define TARGET_NAME L"SkyrimSE"
 #define TARGET_NAME_A "SkyrimSE"
 #define PRODUCT_NAME L"Skyrim Together"
