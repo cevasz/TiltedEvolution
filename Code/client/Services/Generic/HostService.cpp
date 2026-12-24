@@ -5,7 +5,6 @@
 #ifndef _WINSOCKAPI_
 #include <winsock2.h>
 #endif
-#include <ws2tcpip.h>
 
 namespace
 {
@@ -17,17 +16,17 @@ bool IsServerPortTaken() noexcept
         return false;
 
     bool isTaken = false;
-    const SOCKET cSocket = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
+    const SOCKET cSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (cSocket != INVALID_SOCKET)
     {
-        const DWORD cIpv6Only = 0;
+        // SO_EXCLUSIVEADDRUSE, which only the second version of Winsock has a name for
+        constexpr int cExclusiveAddressUse = ~SO_REUSEADDR;
         const BOOL cExclusive = TRUE;
-        setsockopt(cSocket, IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const char*>(&cIpv6Only), sizeof(cIpv6Only));
-        setsockopt(cSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&cExclusive), sizeof(cExclusive));
+        setsockopt(cSocket, SOL_SOCKET, cExclusiveAddressUse, reinterpret_cast<const char*>(&cExclusive), sizeof(cExclusive));
 
-        sockaddr_in6 address{};
-        address.sin6_family = AF_INET6;
-        address.sin6_port = htons(10578);
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_port = htons(10578);
         if (bind(cSocket, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0)
             isTaken = WSAGetLastError() == WSAEADDRINUSE || WSAGetLastError() == WSAEACCES;
         closesocket(cSocket);
