@@ -481,6 +481,9 @@ interface SkyrimTogether {
   /** From the main menu, create a character and enter the world with it. */
   newCharacter(): void;
 
+  /** From the lobby in the main menu, start the intro. */
+  startJourney(): void;
+
   /** Tell the game this page is listening for events. */
   uiReady(): void;
 

@@ -52,6 +52,8 @@ bool OverlayClient::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefR
             ProcessHostGameMessage();
         else if (eventName == "newCharacter")
             World::Get().GetRunner().Queue([]() { World::Get().GetOverlayService().StartNewCharacter(); });
+        else if (eventName == "startJourney")
+            World::Get().GetRunner().Queue([]() { World::Get().GetIntroService().StartJourney(); });
         else if (eventName == "uiReady")
             World::Get().GetOverlayService().SetReady();
         else if (eventName == "deactivate")
@@ -111,11 +113,11 @@ void OverlayClient::ProcessConnectMessage(CefRefPtr<CefListValue> aEventArgs)
     }
 
     uint16_t port = aEventArgs->GetInt(1) ? aEventArgs->GetInt(1) : 10578;
-    World::Get().GetTransport().SetServerPassword(aEventArgs->GetString(2));
+    const std::string password = aEventArgs->GetString(2);
 
     std::string endpoint = baseIp + ":" + std::to_string(port);
 
-    World::Get().GetRunner().Queue([endpoint] { World::Get().GetTransport().Connect(endpoint); });
+    World::Get().GetRunner().Queue([endpoint, password] { World::Get().GetTransport().Join(endpoint, password, World::Get().GetOverlayService().IsInMainMenu()); });
 }
 
 void OverlayClient::ProcessDisconnectMessage()
@@ -135,8 +137,7 @@ void OverlayClient::ProcessHostGameMessage()
             World::Get().GetOverlayService().GetOverlayApp()->ExecuteAsync("hostAddress", pArguments);
 
             // A server started by hand works too, so try even if this one didn't start
-            World::Get().GetTransport().SetServerPassword("");
-            World::Get().GetTransport().Connect("127.0.0.1:10578");
+            World::Get().GetTransport().Join("127.0.0.1:10578", "", World::Get().GetOverlayService().IsInMainMenu());
         });
 }
 

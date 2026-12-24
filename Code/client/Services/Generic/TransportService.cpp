@@ -16,6 +16,7 @@
 #include <Forms/TESNPC.h>
 #include <TiltedOnlinePCH.h>
 #include <World.h>
+#include <OverlayApp.hpp>
 
 #include <Messages/AuthenticationRequest.h>
 #include <Messages/ServerMessageFactory.h>
@@ -66,6 +67,52 @@ TransportService::TransportService(World& aWorld, entt::dispatcher& aDispatcher)
     };
 }
 
+namespace
+{
+// During the intro everyone runs their own copy of its scripts, see IntroService
+bool IsSyncedDuringIntro(const ClientOpcode aOpcode) noexcept
+{
+    switch (aOpcode)
+    {
+    case kRequestQuestUpdate:
+    case kActivateRequest:
+    case kLockChangeRequest:
+    case kAssignObjectsRequest:
+    case kRequestObjectInventoryChanges:
+    case kScriptAnimationRequest:
+    case kRequestWeatherChange:
+    case kRequestCurrentWeather: return false;
+    default: return true;
+    }
+}
+
+bool IsSyncedDuringIntro(const ServerOpcode aOpcode) noexcept
+{
+    switch (aOpcode)
+    {
+    case kNotifyQuestUpdate:
+    case kNotifyActivate:
+    case kNotifyLockChange:
+    case kAssignObjectsResponse:
+    case kNotifyObjectInventoryChanges:
+    case kNotifyScriptAnimation:
+    case kNotifyWeatherChange: return false;
+    default: return true;
+    }
+}
+} // namespace
+
+void TransportService::Join(const std::string& acEndpoint, const std::string& acPassword, const bool aIsLobby) noexcept
+{
+    Close();
+
+    m_endpoint = acEndpoint;
+    m_password = acPassword;
+    m_isLobby = aIsLobby;
+
+    Connect(m_endpoint);
+}
+
 bool TransportService::Send(const ClientMessage& acMessage, const TiltedPhoques::EPacketFlags aPacketFlags) const noexcept
 {
     static thread_local ScratchAllocator s_allocator(1 << 18);
@@ -74,6 +121,9 @@ bool TransportService::Send(const ClientMessage& acMessage, const TiltedPhoques:
     {
         ~ScopedReset() { s_allocator.Reset(); }
     } allocatorGuard;
+
+    if (m_world.ctx().at<IntroService>().IsRunning() && !IsSyncedDuringIntro(acMessage.GetOpcode()))
+        return false;
 
     if (IsConnected())
     {
@@ -107,6 +157,17 @@ void TransportService::OnConsume(const void* apData, uint32_t aSize)
         return;
     }
 
+    if (m_isLobby && pMessage->GetOpcode() != kAuthenticationResponse)
+    {
+        // Sent to both sides, so everyone in the lobby leaves together
+        if (pMessage->GetOpcode() == kNotifyPlayerJoined)
+            m_world.GetRunner().Queue([this]() { m_world.ctx().at<IntroService>().StartJourney(); });
+        return;
+    }
+
+    if (m_world.ctx().at<IntroService>().IsRunning() && !IsSyncedDuringIntro(pMessage->GetOpcode()))
+        return;
+
     m_messageHandlers[pMessage->GetOpcode()](pMessage);
 }
 
@@ -117,8 +178,7 @@ void TransportService::OnConnected()
     request.SKSEActive = IsScriptExtenderLoaded();
     request.MO2Active = GetModuleHandleW(kMO2DllName);
 
-    request.Token = m_serverPassword;
-    m_serverPassword = "";
+    request.Token = m_password;
 
     PlayerCharacter* pPlayer = PlayerCharacter::Get();
 
@@ -148,6 +208,12 @@ void TransportService::OnConnected()
         entry.Filename = pMod->filename;
     }
 
+    if (m_isLobby)
+    {
+        Send(request);
+        return;
+    }
+
     auto& modSystem = m_world.GetModSystem();
     if (pPlayer->GetWorldSpace())
         modSystem.GetServerModId(pPlayer->GetWorldSpace()->formID, request.WorldSpaceId);
@@ -172,6 +238,14 @@ void TransportService::OnDisconnected(EDisconnectReason aReason)
 
     spdlog::warn("Disconnected from server {}", aReason);
 
+    // Nothing was synced, so there's nothing to clean up
+    if (m_isLobby)
+    {
+        m_isLobby = false;
+        m_world.GetOverlayService().GetOverlayApp()->ExecuteAsync("disconnect");
+        return;
+    }
+
     m_dispatcher.trigger(DisconnectedEvent());
 }
 
@@ -184,7 +258,12 @@ double TransportService::GetMessageReceiveTime() const noexcept
     return static_cast<double>(GetCurrentMessageReceiveTime()) / 1000.0;
 }
 
-void TransportService::HandleUpdate(const UpdateEvent& acEvent) noexcept
+void TransportService::HandleUpdate(const UpdateEvent&) noexcept
+{
+    Poll();
+}
+
+void TransportService::Poll() noexcept
 {
     // Taken before polling, so that every message that arrived before this time gets handled by this update
     m_lastPollTime = static_cast<double>(SteamNetworkingUtils()->GetLocalTimestamp()) / 1000.0;
@@ -205,6 +284,12 @@ void TransportService::HandleDisconnected(const DisconnectedEvent& acEvent) noex
 void TransportService::HandleAuthenticationResponse(const AuthenticationResponse& acMessage) noexcept
 {
     using AR = AuthenticationResponse::ResponseType;
+    if (acMessage.Type == AR::kAccepted && m_isLobby)
+    {
+        m_world.GetOverlayService().GetOverlayApp()->ExecuteAsync("connect");
+        return;
+    }
+
     if (acMessage.Type == AR::kAccepted)
     {
         m_connected = true;

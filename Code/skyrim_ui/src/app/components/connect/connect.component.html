@@ -79,11 +79,13 @@
       {{ 'COMPONENT.CONNECT.CANCEL' | transloco }}
     </button>
   </app-action-buttons>
-  <p class="warning">
-    {{ 'COMPONENT.CONNECT.INFO.HELGEN' | transloco }}
-  </p>
-  <hr />
-  <button (click)="openServerList()" data-style-ornament="simple">
-    {{ 'COMPONENT.CONNECT.PUBLIC_SERVERS' | transloco }}
-  </button>
+  @if (!inMainMenu) {
+    <p class="warning">
+      {{ 'COMPONENT.CONNECT.INFO.HELGEN' | transloco }}
+    </p>
+    <hr />
+    <button (click)="openServerList()" data-style-ornament="simple">
+      {{ 'COMPONENT.CONNECT.PUBLIC_SERVERS' | transloco }}
+    </button>
+  }
 </div>

@@ -318,7 +318,11 @@ void OverlayService::RunMainMenuUpdates() noexcept
 
     // World::Update runs along with the game's scripts, which are stopped in the main menu
     if (cInMainMenu)
+    {
+        if (m_transport.IsInLobby())
+            m_transport.Poll();
         m_world.GetRunner().OnUpdate(UpdateEvent(0.0));
+    }
 
     if (cInMainMenu == m_inMainMenu)
         return;

@@ -141,6 +141,10 @@
       "BACK": "Atrás"
     },
     "START": {
+      "JOURNEY": "Viajar con un amigo",
+      "JOURNEY_INFO": "Despertad juntos en la carreta a Helgen y vivid la introducción a la vez.",
+      "WAITING": "Esperando a tu amigo. El viaje empieza solo en cuanto llegue.",
+      "START_NOW": "Empezar sin esperar",
       "TITLE": "Jugar en compañía",
       "NEW_CHARACTER": "Personaje nuevo",
       "NEW_CHARACTER_INFO": "Crea tu personaje y empieza en Carrera Blanca, sin la introducción de Helgen.",

@@ -135,6 +135,12 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
     this.emit('openConnect');
   }
 
+  startJourney(): void {
+    this.disconnect();
+    this.emit('mainMenu', false);
+    this.emit('enterGame');
+  }
+
   uiReady(): void {}
 
   teleportToPlayer(playerId: number): void {

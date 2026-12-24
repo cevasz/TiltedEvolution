@@ -1,9 +1,31 @@
 <h1>{{ 'COMPONENT.START.TITLE' | transloco }}</h1>
-<button (click)="newCharacter()" data-style-ornament="simple">
-  {{ 'COMPONENT.START.NEW_CHARACTER' | transloco }}
-</button>
-<p>{{ 'COMPONENT.START.NEW_CHARACTER_INFO' | transloco }}</p>
-<button (click)="close()" data-style-ornament="simple">
-  {{ 'COMPONENT.START.CONTINUE' | transloco }}
-</button>
-<p>{{ 'COMPONENT.START.CONTINUE_INFO' | transloco }}</p>
+@if (waiting$ | async) {
+  <p>{{ 'COMPONENT.START.WAITING' | transloco }}</p>
+  @if (hostAddress$ | async; as address) {
+    <p>
+      {{ 'COMPONENT.ROOT.HOST_ADDRESS' | transloco }}
+      <strong>{{ address }}</strong>
+    </p>
+  }
+  <button (click)="startJourney()" data-style-ornament="simple">
+    {{ 'COMPONENT.START.START_NOW' | transloco }}
+  </button>
+  <button (click)="leaveLobby()" data-style-ornament="simple">
+    {{ 'COMPONENT.CONNECT.CANCEL' | transloco }}
+  </button>
+} @else if (choosingFriend) {
+  <app-connect (done)="choosingFriend = false"></app-connect>
+} @else {
+  <button (click)="travelTogether()" data-style-ornament="simple">
+    {{ 'COMPONENT.START.JOURNEY' | transloco }}
+  </button>
+  <p>{{ 'COMPONENT.START.JOURNEY_INFO' | transloco }}</p>
+  <button (click)="newCharacter()" data-style-ornament="simple">
+    {{ 'COMPONENT.START.NEW_CHARACTER' | transloco }}
+  </button>
+  <p>{{ 'COMPONENT.START.NEW_CHARACTER_INFO' | transloco }}</p>
+  <button (click)="close()" data-style-ornament="simple">
+    {{ 'COMPONENT.START.CONTINUE' | transloco }}
+  </button>
+  <p>{{ 'COMPONENT.START.CONTINUE_INFO' | transloco }}</p>
+}

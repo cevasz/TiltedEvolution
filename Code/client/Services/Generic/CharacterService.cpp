@@ -519,6 +519,9 @@ void CharacterService::OnCharacterSpawn(const CharacterSpawnRequest& acMessage) 
         return;
     }
 
+    if (!acMessage.IsPlayer && m_world.GetIntroService().IsRunning())
+        return;
+
     auto remoteView = m_world.view<RemoteComponent>();
     const auto remoteItor = std::find_if(std::begin(remoteView), std::end(remoteView), [remoteView, Id = acMessage.ServerId](auto entity) { return remoteView.get<RemoteComponent>(entity).Id == Id; });
 
@@ -1373,6 +1376,9 @@ void CharacterService::ProcessNewEntity(entt::entity aEntity) const noexcept
 
     auto& formIdComponent = m_world.get<FormIdComponent>(aEntity);
 
+    if (formIdComponent.Id != 0x14 && m_world.GetIntroService().IsRunning())
+        return;
+
     Actor* const pActor = Cast<Actor>(TESForm::GetById(formIdComponent.Id));
     if (!pActor)
     {
@@ -1958,6 +1964,10 @@ void CharacterService::RunRemoteUpdates() noexcept
             pActor = Cast<Actor>(pForm);
         }
 
+        // Playback goes on without moving the actor
+        if (pActor && pActor->GetExtension()->IsRemotePlayer() && m_world.GetIntroService().HoldInCart(pActor, interpolationComponent.Position))
+            pActor = nullptr;
+
         InterpolationSystem::Update(pActor, interpolationComponent, cNow);
     }
 
@@ -1975,6 +1985,16 @@ void CharacterService::RunRemoteUpdates() noexcept
 
         // Actions run on the clock the interpolation pass above just advanced, so the body and its animations stay in step
         const auto cTick = InterpolationSystem::GetPlaybackTick(animatedView.get<InterpolationComponent>(entity));
+
+        if (m_world.GetIntroService().IsHeldInCart(formIdComponent.Id))
+        {
+            auto& actions = animationComponent.TimePoints;
+            while (!actions.empty() && actions.front().Tick <= cTick)
+                actions.pop_front();
+            animationComponent.ReplayCount = 0;
+            animationComponent.ResetAnimationGraphForReplay = false;
+            continue;
+        }
 
         AnimationSystem::Update(m_world, pActor, animationComponent, cTick);
     }

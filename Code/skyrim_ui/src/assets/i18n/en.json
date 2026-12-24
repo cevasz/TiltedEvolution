@@ -153,6 +153,10 @@
       "BACK": "Back"
     },
     "START": {
+      "JOURNEY": "Travel with a friend",
+      "JOURNEY_INFO": "Wake up together on the cart to Helgen and live through the intro at the same time.",
+      "WAITING": "Waiting for your friend. The journey starts by itself once they arrive.",
+      "START_NOW": "Start without waiting",
       "TITLE": "Play together",
       "NEW_CHARACTER": "New character",
       "NEW_CHARACTER_INFO": "Create your character and start in Whiterun, without the Helgen intro.",

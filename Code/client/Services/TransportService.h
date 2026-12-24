@@ -33,8 +33,16 @@ struct TransportService : Client
     void OnDisconnected(EDisconnectReason aReason) override;
     void OnUpdate() override;
 
+    // Connects, leaving the current server first if needed. From the main menu there's no character to play with yet: that
+    // joins a lobby, where the only thing that happens is starting the intro once a friend is there too.
+    void Join(const std::string& acEndpoint, const std::string& acPassword, bool aIsLobby = false) noexcept;
+    // Connects to the last joined server again, which syncs everything from scratch
+    void Rejoin() noexcept { Join(m_endpoint, m_password); }
+    [[nodiscard]] bool IsLocalServer() const noexcept { return m_endpoint.starts_with("127.0.0.1:"); }
+    [[nodiscard]] bool IsInLobby() const noexcept { return m_isLobby; }
+    void Poll() noexcept;
+
     [[nodiscard]] bool IsOnline() const noexcept { return m_connected; }
-    void SetServerPassword(const std::string& acPassword) noexcept { m_serverPassword = acPassword; }
     const uint32_t& GetLocalPlayerId() const noexcept { return m_localPlayerId; }
 
     // Times below are in ms on the networking library's local clock, which keeps running while the game thread is stalled
@@ -59,7 +67,9 @@ private:
     World& m_world;
     entt::dispatcher& m_dispatcher;
     bool m_connected;
-    String m_serverPassword{};
+    std::string m_endpoint{};
+    std::string m_password{};
+    bool m_isLobby{false};
     uint32_t m_localPlayerId;
     double m_lastPollTime{};
 

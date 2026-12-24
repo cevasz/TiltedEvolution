@@ -40,6 +40,9 @@ export class ConnectComponent implements OnDestroy, AfterViewInit {
 
   public connecting = false;
 
+  /** From the main menu this leads to the intro, together with a friend. */
+  readonly inMainMenu = this.client.mainMenuChange.getValue();
+
   @Output() public done = new EventEmitter<void>();
 
   public constructor(

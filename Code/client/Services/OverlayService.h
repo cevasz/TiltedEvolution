@@ -59,6 +59,8 @@ struct OverlayService
     // The UI can be opened in the game and in the game's main menu
     [[nodiscard]] bool CanBeActive() const noexcept { return m_inGame || m_inMainMenu; }
 
+    [[nodiscard]] bool IsInMainMenu() const noexcept { return m_inMainMenu; }
+
     // The web page is loaded and listening for events. Can be called from any thread.
     void SetReady() noexcept { m_ready = true; }
 

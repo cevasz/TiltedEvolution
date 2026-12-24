@@ -2,6 +2,7 @@
 
 #include <Services/RunnerService.h>
 #include <Services/TransportService.h>
+#include <Services/IntroService.h>
 #include <Services/PartyService.h>
 #include <Services/CharacterService.h>
 #include <Services/OverlayService.h>
@@ -34,6 +35,9 @@ struct World : entt::registry
     const DebugService& GetDebugService() const noexcept { return ctx().at<const DebugService>(); }
     MagicService& GetMagicService() noexcept { return ctx().at<MagicService>(); }
     const MagicService& GetMagicService() const noexcept { return ctx().at<const MagicService>(); }
+
+    IntroService& GetIntroService() noexcept { return ctx().at<IntroService>(); }
+    const IntroService& GetIntroService() const noexcept { return ctx().at<const IntroService>(); }
 
     auto& GetDispatcher() noexcept { return m_dispatcher; }
 

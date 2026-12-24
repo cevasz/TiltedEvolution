@@ -256,6 +256,13 @@ export class ClientService implements OnDestroy {
   }
 
   /**
+   * From the lobby, start the intro without waiting for anyone.
+   */
+  public startJourney(): void {
+    skyrimtogether.startJourney();
+  }
+
+  /**
    * Disconnect from the server or cancel connection.
    */
   public disconnect(): void {
