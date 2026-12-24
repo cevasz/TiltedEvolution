@@ -1,5 +1,6 @@
 
 #include <BSGraphics/BSGraphicsRenderer.h>
+#include <DInputHook.hpp>
 
 struct BSInputDeviceManager;
 
@@ -7,7 +8,16 @@ void (*BSInputDeviceManager_PollInputDevices)(BSInputDeviceManager*, float) = nu
 
 void Hook_BSInputDeviceManager_PollInputDevices(BSInputDeviceManager* inputDeviceMgr, float afDelta)
 {
-    if (!BSGraphics::GetMainWindow()->IsForeground())
+    static bool s_wasForeground = true;
+    const bool cIsForeground = BSGraphics::GetMainWindow()->IsForeground();
+
+    // DirectInput goes on collecting what is typed in other windows, and the game would act on it when it's back.
+    // It acquires the devices again by itself.
+    if (s_wasForeground && !cIsForeground && !TiltedPhoques::DInputHook::Get().IsEnabled())
+        TiltedPhoques::DInputHook::Get().Unacquire();
+    s_wasForeground = cIsForeground;
+
+    if (!cIsForeground)
         return;
 
     BSInputDeviceManager_PollInputDevices(inputDeviceMgr, afDelta);
