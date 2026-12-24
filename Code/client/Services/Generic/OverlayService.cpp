@@ -185,6 +185,7 @@ void OverlayService::Render() noexcept
         SetInGame(false);
 
     RunMainMenuUpdates();
+    InputService::KeepCaptured();
 
     m_pOverlay->GetClient()->Render();
 }
@@ -320,6 +321,10 @@ void OverlayService::RunMainMenuUpdates() noexcept
     // World::Update runs along with the game's scripts, which are stopped in the main menu
     if (cInMainMenu)
     {
+        // Same setting as in TiltedOnlineApp::Update. Without it, tabbing out to send a friend the code stops the lobby.
+        POINTER_SKYRIMSE(uint32_t, bAlwaysActive, 380768);
+        *bAlwaysActive = 1;
+
         if (m_transport.IsInLobby())
             m_transport.Poll();
         m_world.GetSessionService().Update();

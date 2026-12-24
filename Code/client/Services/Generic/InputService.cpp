@@ -15,6 +15,8 @@
 
 #include "Games/Skyrim/Interface/MenuControls.h"
 
+#include <algorithm>
+
 static OverlayService* s_pOverlay = nullptr;
 
 // Raw input registrations the game had before the UI took the devices
@@ -43,6 +45,28 @@ void InputService::SetCaptured(bool aCaptured) noexcept
         const bool cRestored = RegisterRawInputDevices(s_gameDevices.data(), static_cast<UINT>(s_gameDevices.size()), sizeof(RAWINPUTDEVICE));
         spdlog::info("Gave {} raw input devices back to the game: {}", s_gameDevices.size(), cRestored);
         s_gameDevices.clear();
+    }
+}
+
+void InputService::KeepCaptured() noexcept
+{
+    auto& hook = TiltedPhoques::DInputHook::Get();
+    if (!hook.IsEnabled())
+        return;
+
+    UINT count = 0;
+    GetRegisteredRawInputDevices(nullptr, &count, sizeof(RAWINPUTDEVICE));
+    std::vector<RAWINPUTDEVICE> devices(count);
+    if (!count || GetRegisteredRawInputDevices(devices.data(), &count, sizeof(RAWINPUTDEVICE)) == static_cast<UINT>(-1))
+        return;
+
+    // The UI's own devices follow the focus, so they have no window. DirectInput's do.
+    const bool cTaken = std::any_of(devices.begin(), devices.end(), [](const auto& acDevice) { return acDevice.usUsagePage == 0x01 && (acDevice.usUsage == 0x02 || acDevice.usUsage == 0x06) && acDevice.hwndTarget; });
+    if (cTaken)
+    {
+        spdlog::info("The game took the keyboard or mouse back while the UI is open");
+        s_gameDevices = std::move(devices);
+        hook.SetEnabled(true);
     }
 }
 

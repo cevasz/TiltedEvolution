@@ -5,12 +5,50 @@
 #ifndef _WINSOCKAPI_
 #include <winsock2.h>
 #endif
+#include <ws2tcpip.h>
+
+namespace
+{
+// Two servers can share the port without an error, and then each one gets a part of the players
+bool IsServerPortTaken() noexcept
+{
+    WSADATA data;
+    if (WSAStartup(MAKEWORD(2, 2), &data) != 0)
+        return false;
+
+    bool isTaken = false;
+    const SOCKET cSocket = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
+    if (cSocket != INVALID_SOCKET)
+    {
+        const DWORD cIpv6Only = 0;
+        const BOOL cExclusive = TRUE;
+        setsockopt(cSocket, IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const char*>(&cIpv6Only), sizeof(cIpv6Only));
+        setsockopt(cSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&cExclusive), sizeof(cExclusive));
+
+        sockaddr_in6 address{};
+        address.sin6_family = AF_INET6;
+        address.sin6_port = htons(10578);
+        if (bind(cSocket, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0)
+            isTaken = WSAGetLastError() == WSAEADDRINUSE || WSAGetLastError() == WSAEACCES;
+        closesocket(cSocket);
+    }
+
+    WSACleanup();
+    return isTaken;
+}
+} // namespace
 
 bool HostService::LaunchServer() noexcept
 {
     static HANDLE s_process = nullptr;
     if (s_process && WaitForSingleObject(s_process, 0) == WAIT_TIMEOUT)
         return true;
+
+    if (IsServerPortTaken())
+    {
+        spdlog::info("A server is running already, joining that one");
+        return true;
+    }
 
     const auto cGamePath = TiltedPhoques::GetPath();
     const auto cExePath = cGamePath / "SkyrimTogetherServer.exe";
