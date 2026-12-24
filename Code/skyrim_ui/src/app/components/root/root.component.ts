@@ -12,6 +12,7 @@ import { fadeInOutActiveAnimation } from '../../animations/fade-in-out-active.an
 import { View } from '../../models/view.enum';
 import { ClientService } from '../../services/client.service';
 import { DestroyService } from '../../services/destroy.service';
+import { GroupService } from '../../services/group.service';
 import {
   SettingService,
   fontSizeToPixels,
@@ -50,6 +51,9 @@ export class RootComponent implements OnInit {
   menuOpen$ = this.client.openingMenuChange.asObservable();
   inGame$ = this.client.inGameStateChange.asObservable();
   mainMenu$ = this.client.mainMenuChange.asObservable();
+  hasCompany$ = this.groupService
+    .selectMembersLength(true)
+    .pipe(map(count => count > 0));
   hostAddress$ = this.client.hostAddressChange.asObservable();
   active$ = this.client.activationStateChange.asObservable();
   connectionInProgress$ =
@@ -62,6 +66,7 @@ export class RootComponent implements OnInit {
   public constructor(
     private readonly destroy$: DestroyService,
     private readonly client: ClientService,
+    private readonly groupService: GroupService,
     private readonly sound: SoundService,
     private readonly uiRepository: UiRepository,
     private readonly translocoService: TranslocoService,
@@ -109,6 +114,7 @@ export class RootComponent implements OnInit {
       });
   }
 
+  /** Sizes are for a height of 900 pixels, the text grows along with bigger screens. */
   public onFontSizeSubscription() {
     this.settingService.settings.fontSize
       .pipe(
@@ -116,7 +122,10 @@ export class RootComponent implements OnInit {
         map(size => fontSizeToPixels[size]),
       )
       .subscribe(size => {
-        document.documentElement.setAttribute('style', `font-size: ${size}px;`);
+        document.documentElement.setAttribute(
+          'style',
+          `font-size: max(${size}px, ${size / 9}vh);`,
+        );
       });
   }
 

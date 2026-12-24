@@ -3,9 +3,12 @@ import { TranslocoService } from '@jsverse/transloco';
 import { AsyncSubject, BehaviorSubject, ReplaySubject, Subject } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Debug } from '../models/debug';
+import { Downed } from '../models/downed';
+import { Grave, GraveDirection } from '../models/grave';
 import { PartyInfo } from '../models/party-info';
 import { toFriendCode } from '../models/friend-code';
 import { Player } from '../models/player';
+import { StashItem } from '../models/stash-item';
 import { ChatService } from './chat.service';
 import { ErrorEvents, ErrorService } from './error.service';
 import { LoadingService } from './loading.service';
@@ -74,6 +77,28 @@ export class ClientService implements OnDestroy {
 
   /** Disconnect player to server change. */
   public playerDisconnectedChange = new Subject<Player>();
+
+  /** In a party, with the intro behind them. */
+  public togetherChange = new Subject<void>();
+
+  /** What the player carries and could store. */
+  public ownItemsChange = new BehaviorSubject<StashItem[]>([]);
+
+  /** Contents of the party's stash. */
+  public stashChange = new BehaviorSubject<StashItem[]>([]);
+
+  /** The last move from or to the stash wasn't possible. */
+  public stashRefusedChange = new Subject<void>();
+
+  /** Someone in the party, or the player, went down or got up. */
+  public downedChange = new Subject<Downed>();
+
+  /** Whether the player is helping someone up right now. */
+  public revivingChange = new BehaviorSubject(false);
+
+  public graveChange = new Subject<Grave>();
+
+  public graveDirectionChange = new Subject<GraveDirection>();
 
   /** Player health change. */
   public healthChange = new Subject<Player>();
@@ -186,6 +211,30 @@ export class ClientService implements OnDestroy {
     );
     skyrimtogether.on('questUpdated', this.onQuestUpdated.bind(this));
     skyrimtogether.on('timeSkipVote', this.onTimeSkipVote.bind(this));
+    skyrimtogether.on('together', () =>
+      this.zone.run(() => this.togetherChange.next()),
+    );
+    skyrimtogether.on('ownItems', items =>
+      this.zone.run(() => this.ownItemsChange.next(items)),
+    );
+    skyrimtogether.on('stash', items =>
+      this.zone.run(() => this.stashChange.next(items)),
+    );
+    skyrimtogether.on('stashRefused', () =>
+      this.zone.run(() => this.stashRefusedChange.next()),
+    );
+    skyrimtogether.on('downed', (playerId, seconds) =>
+      this.zone.run(() => this.downedChange.next({ playerId, seconds })),
+    );
+    skyrimtogether.on('reviving', state =>
+      this.zone.run(() => this.revivingChange.next(state)),
+    );
+    skyrimtogether.on('grave', (gold, place, recovered) =>
+      this.zone.run(() => this.graveChange.next({ gold, place, recovered })),
+    );
+    skyrimtogether.on('graveDirection', (distance, angle) =>
+      this.zone.run(() => this.graveDirectionChange.next({ distance, angle })),
+    );
     skyrimtogether.uiReady();
   }
 
@@ -227,6 +276,14 @@ export class ClientService implements OnDestroy {
     skyrimtogether.off('partyInviteReceived');
     skyrimtogether.off('questUpdated');
     skyrimtogether.off('timeSkipVote');
+    skyrimtogether.off('together');
+    skyrimtogether.off('ownItems');
+    skyrimtogether.off('stash');
+    skyrimtogether.off('stashRefused');
+    skyrimtogether.off('downed');
+    skyrimtogether.off('reviving');
+    skyrimtogether.off('grave');
+    skyrimtogether.off('graveDirection');
   }
 
   /**
@@ -295,6 +352,27 @@ export class ClientService implements OnDestroy {
    */
   public revealPlayers(): void {
     skyrimtogether.revealPlayers();
+  }
+
+  /**
+   * Ask for the contents of the stash and of the own inventory.
+   */
+  public openStash(): void {
+    skyrimtogether.openStash();
+  }
+
+  /**
+   * Put an own item into the stash.
+   */
+  public depositItem(id: number, count: number): void {
+    skyrimtogether.stashDeposit(id, count);
+  }
+
+  /**
+   * Take an item out of the stash.
+   */
+  public withdrawItem(id: number, count: number): void {
+    skyrimtogether.stashWithdraw(id, count);
   }
 
   /**

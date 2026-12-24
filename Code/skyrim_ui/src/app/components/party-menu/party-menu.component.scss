@@ -31,9 +31,8 @@ hr {
 }
 
 .party-menu-button {
-  padding: 0.25vw;
-  background-color: #292929;
-  border-radius: 2px;
+  padding: 0.5rem 0.7rem;
+  background-color: rgba(194, 163, 92, 0.16);
   width: 100%;
   margin-bottom: 0.5rem;
 
@@ -54,13 +53,13 @@ hr {
     .list-header {
       position: sticky;
       top: 0;
-      background-color: #151515;
+      background-color: var(--slate);
       z-index: 1;
     }
 
     th {
       text-align: left;
-      border-bottom: 1px solid grey;
+      border-bottom: 1px solid var(--iron);
       border-collapse: separate;
 
       button {
@@ -69,14 +68,13 @@ hr {
     }
 
     tr:not(:last-child) {
-      border-bottom: 1px solid grey;
+      border-bottom: 1px solid var(--iron);
       padding: 15px;
     }
 
     .user-action-button {
-      padding: 0.25vw;
-      background-color: #292929;
-      border-radius: 2px;
+      padding: 0.5rem 0.7rem;
+      background-color: rgba(194, 163, 92, 0.16);
       margin-left: 5%;
     }
   }

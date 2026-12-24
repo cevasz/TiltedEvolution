@@ -1,31 +1,68 @@
-@use 'mixins/gapped-vertical';
-
 @use 'env';
 
 :host {
-  @include gapped-vertical.gapped-vertical(env.$size-gap);
-
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  font-size: 1.4em;
-  color: white;
+  width: 34rem;
+  max-width: 100%;
+  padding: 0.8rem;
+  color: var(--bone);
 }
 
-h1,
-button {
-  color: inherit;
-  font-size: inherit;
-  opacity: 1;
+app-constellations {
+  margin-bottom: 1.2rem;
 }
 
 h1 {
-  font-size: 1.6em;
+  margin-bottom: 1.2rem;
 }
 
 p {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
   line-height: env.$size-line;
-  opacity: 0.85;
-  font-size: 0.85em;
+  color: var(--ash);
+}
+
+h1 + p {
+  margin-top: -0.6rem;
+}
+
+.code strong {
+  margin-left: 0.3rem;
+  font-size: 1.8rem;
+  letter-spacing: 0.06em;
+  color: var(--brass);
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem 1rem;
+  font-size: 1.1rem;
+  text-align: left;
+  color: var(--ash);
+  border-left: 3px solid transparent;
+
+  span {
+    line-height: 1.35;
+  }
+
+  .name {
+    font-size: 1.5rem;
+    line-height: 1.1;
+    color: var(--bone);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(194, 163, 92, 0.14);
+    border-color: var(--brass);
+  }
+
+  &.main .name {
+    font-size: 2rem;
+    color: var(--brass);
+  }
 }

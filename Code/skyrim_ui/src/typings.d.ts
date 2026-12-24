@@ -231,6 +231,30 @@ interface SkyrimTogether {
     callback: SkyrimTogetherTypes.PartyCreatedCallback,
   ): void;
 
+  on(event: 'together' | 'stashRefused', callback: () => void): void;
+
+  on(
+    event: 'ownItems' | 'stash',
+    callback: (items: import('./app/models/stash-item').StashItem[]) => void,
+  ): void;
+
+  on(
+    event: 'downed',
+    callback: (playerId: number, seconds: number) => void,
+  ): void;
+
+  on(event: 'reviving', callback: (state: boolean) => void): void;
+
+  on(
+    event: 'grave',
+    callback: (gold: number, place: string, recovered: number) => void,
+  ): void;
+
+  on(
+    event: 'graveDirection',
+    callback: (distance: number, angle: number) => void,
+  ): void;
+
   on(event: 'partyLeft', callback: SkyrimTogetherTypes.PartyLeftCallback): void;
 
   on(
@@ -267,6 +291,14 @@ interface SkyrimTogether {
       | 'systemLanguage'
       | 'openConnect'
       | 'hostAddress'
+      | 'together'
+      | 'ownItems'
+      | 'stash'
+      | 'stashRefused'
+      | 'downed'
+      | 'reviving'
+      | 'grave'
+      | 'graveDirection'
       | 'ownAddress',
     callback?: () => void,
   ): void;
@@ -494,6 +526,15 @@ interface SkyrimTogether {
 
   /** From the lobby in the main menu, start the intro. */
   startJourney(): void;
+
+  /** Ask for the contents of the stash and of the own inventory. */
+  openStash(): void;
+
+  /** Put an own item into the stash. */
+  stashDeposit(id: number, count: number): void;
+
+  /** Take an item out of the stash. */
+  stashWithdraw(id: number, count: number): void;
 
   /** Tell the game this page is listening for events. */
   uiReady(): void;

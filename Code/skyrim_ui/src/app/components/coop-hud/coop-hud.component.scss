@@ -1,0 +1,132 @@
+@use 'env';
+
+:host {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--bone);
+  font-size: 1.2rem;
+  text-shadow: 0 1px 3px #000;
+}
+
+p {
+  margin: 0;
+  line-height: env.$size-line;
+}
+
+.title {
+  font-size: 1.6rem;
+}
+
+.fallen,
+.friend-fallen,
+.helping {
+  position: absolute;
+  left: 50%;
+  bottom: 18vh;
+  width: 30rem;
+  margin-left: -15rem;
+  text-align: center;
+}
+
+.fallen {
+  .title {
+    font-size: 2.6rem;
+  }
+
+  .seconds {
+    font-size: 4rem;
+    line-height: 1.2;
+    color: var(--blood-text);
+  }
+}
+
+// More than one fallen friend, one above the other
+.friend-fallen + .friend-fallen {
+  bottom: calc(18vh + 6rem);
+}
+
+.friend-fallen .title span {
+  margin-left: 0.4rem;
+  color: var(--blood-text);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.7rem;
+  margin-right: 0.3rem;
+  padding: 0.25rem 0.4rem;
+  text-align: center;
+  border: 2px solid var(--bone);
+  border-radius: 4px;
+}
+
+.helping svg {
+  width: 5rem;
+  transform: rotate(-90deg);
+}
+
+circle {
+  fill: none;
+  stroke-width: 5;
+}
+
+.track {
+  stroke: rgba(20, 23, 26, 0.8);
+}
+
+.progress {
+  stroke: var(--brass);
+  stroke-dasharray: 176;
+  // As long as the game wants the key held, see CoopService
+  animation: help 3s linear forwards;
+}
+
+@keyframes help {
+  from {
+    stroke-dashoffset: 176;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.grave-message,
+.grave-direction {
+  position: absolute;
+  top: 9vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+.grave-message {
+  font-size: 1.6rem;
+}
+
+.grave-direction {
+  color: var(--brass);
+
+  svg {
+    width: 1.9rem;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+    fill: currentColor;
+    stroke: #000;
+  }
+}
+
+.tip {
+  position: absolute;
+  right: 2rem;
+  top: 22vh;
+  width: 24rem;
+  padding: 1rem 1.3rem;
+  background: rgba(20, 23, 26, 0.9);
+  border-left: 3px solid var(--brass);
+  text-shadow: none;
+
+  .title {
+    color: var(--brass);
+  }
+}

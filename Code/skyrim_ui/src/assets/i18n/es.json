@@ -29,11 +29,11 @@
       "HOST_INFO": "Tus amigos podrán unirse a ti.",
       "JOIN": "Jugar con un amigo",
       "FORGET": "Olvidar",
-      "FRIEND_NAME": "Su nombre, para recordarlo"
+      "FRIEND_NAME": "Su nombre, para recordarlo (opcional)"
     },
     "DISCONNECT": {
       "PROMPT": "¿Seguro que quieres desconectarte?",
-      "PROCEED": "Proceder",
+      "PROCEED": "Desconectar",
       "CANCEL": "Cancelar"
     },
     "ERROR": {
@@ -87,12 +87,13 @@
     "ROOT": {
       "CONNECT": "Conectar",
       "DISCONNECT": "Desconectar",
-      "REVEAL_PLAYERS": "Revelar jugadores",
+      "REVEAL_PLAYERS": "Mostrar dónde están",
       "RECONNECT": "Reconectar",
-      "PLAYER_MANAGER": "Gestionar jugadores",
-      "SETTINGS": "Parámetros",
+      "PLAYER_MANAGER": "Compañeros",
+      "SETTINGS": "Ajustes",
       "CONNECTION_IN_PROGRESS": "Conexión en progreso...",
-      "HOST_ADDRESS": "Tu código:"
+      "HOST_ADDRESS": "Tu código:",
+      "STASH": "Baúl compartido"
     },
     "SERVER_LIST": {
       "SEARCH": "Buscar...",
@@ -118,7 +119,7 @@
       "PARTY": "Grupo",
       "SHOW_PARTY": "Mostrar grupo",
       "AUTO_HIDE_PARTY": "Ocultar automáticamente el grupo",
-      "AUTO_HIDE_PARTY_LENGTH": "Ocultar automáticamente tamaño del contador",
+      "AUTO_HIDE_PARTY_LENGTH": "Segundos hasta ocultarlo",
       "PARTY_ANCHOR": "Posición",
       "PARTY_ANCHOR_POSITION": {
         "TOP_LEFT": "Superior izquierda",
@@ -129,7 +130,7 @@
       "PARTY_ANCHOR_OFFSET_X": "Desplazamiento horizontal",
       "PARTY_ANCHOR_OFFSET_Y": "Desplazamiento vertical",
       "LENGTH": "{{length}}s",
-      "UI": "INTERFAZ",
+      "UI": "Interfaz",
       "LANGUAGE": "Idioma",
       "DEBUG": "Depuración",
       "SHOW_DEBUG_INFO": "Mostrar información de depuración",
@@ -141,18 +142,87 @@
         "L": "Grande",
         "XL": "Extra grande"
       },
-      "BACK": "Atrás"
+      "BACK": "Atrás",
+      "VERSION": {
+        "HEADER": "Versión",
+        "INFO": "La que tienes instalada:",
+        "OUTDATED": "Hay una versión más reciente."
+      }
     },
     "START": {
       "JOURNEY": "Viajar con un amigo",
       "JOURNEY_INFO": "Despertad juntos en la carreta a Helgen y vivid la introducción a la vez.",
-      "WAITING": "Esperando a tu amigo. El viaje empieza solo en cuanto llegue.",
+      "WAITING": "Esperando a tu amigo",
       "START_NOW": "Empezar sin esperar",
       "TITLE": "Jugar en compañía",
       "NEW_CHARACTER": "Personaje nuevo",
       "NEW_CHARACTER_INFO": "Crea tu personaje y empieza en Carrera Blanca, sin la introducción de Helgen.",
       "CONTINUE": "Seguir con un personaje guardado",
-      "CONTINUE_INFO": "Cierra esta ventana. Usa Continuar o Cargar en el menú del juego y pulsa F2 para conectarte."
+      "CONTINUE_INFO": "Cierra esta ventana. Usa Continuar o Cargar en el menú del juego y pulsa F2 para conectarte.",
+      "WAITING_INFO": "El viaje empieza solo en cuanto llegue."
+    },
+    "STASH": {
+      "TITLE": "Baúl compartido",
+      "INFO": "Lo que dejes aquí lo puede coger cualquiera del grupo, y seguirá aquí la próxima vez que juguéis.",
+      "REFUSED": "Ese objeto no se ha podido mover. Puede que tu amigo se haya adelantado o que el baúl esté lleno.",
+      "OWN": "Lo que llevas",
+      "STORED": "En el baúl",
+      "OWN_EMPTY": "No llevas nada de este tipo que se pueda guardar.",
+      "EMPTY": "Aquí no hay nada. Pulsa un objeto tuyo para guardarlo.",
+      "DEPOSIT": "Guardar en el baúl",
+      "TAKE": "Coger del baúl",
+      "MOVE_ALL": "Todo",
+      "FROM": "De {{name}}",
+      "MISSING": "Es de un mod que no tienes",
+      "FILTER": {
+        "ALL": "Todo",
+        "WEAPONS": "Armas",
+        "ARMOR": "Armadura",
+        "POTIONS": "Pociones",
+        "BOOKS": "Libros",
+        "MISC": "Varios"
+      },
+      "QUALITY": {
+        "1": "(excelente)",
+        "2": "(superior)",
+        "3": "(exquisito)",
+        "4": "(impecable)",
+        "5": "(épico)",
+        "6": "(legendario)"
+      }
+    },
+    "COOP_HUD": {
+      "YOU_FELL": "Has caído",
+      "WAIT_FOR_HELP": "Aguanta. Tu amigo todavía puede levantarte.",
+      "FRIEND_FELL": "{{name}} ha caído",
+      "HOLD_TO_HELP": "Acércate y mantenla pulsada para levantarle",
+      "HELPING": "Levantando a tu amigo",
+      "GOLD_LOST": "Has perdido {{gold}} de oro. Vuelve a por él.",
+      "GOLD_LOST_AT": "Has perdido {{gold}} de oro en {{place}}. Vuelve a por él.",
+      "GOLD_RECOVERED": "Has recuperado {{gold}} de oro",
+      "GOLD_AT": "{{gold}} de oro a {{distance}} m",
+      "TIP": {
+        "TOGETHER": {
+          "TITLE": "Ya no viajas en solitario",
+          "TEXT": "Pulsa F2 para hablar con tu grupo, ver dónde está o abrir el baúl compartido."
+        },
+        "LOOT": {
+          "TITLE": "A cada cual, su botín",
+          "TEXT": "Los dos encontráis vuestras propias recompensas en cofres y enemigos. Lo que quieras ceder, guárdalo en el baúl."
+        },
+        "ENEMIES": {
+          "TITLE": "Más duros de pelar",
+          "TEXT": "Los enemigos aguantan y pegan más cuando lucháis codo con codo."
+        },
+        "DOWNED": {
+          "TITLE": "Nadie se queda atrás",
+          "TEXT": "Un amigo caído resiste unos segundos. Llega hasta él y mantén E para levantarle."
+        },
+        "GRAVE": {
+          "TITLE": "Tu oro te espera",
+          "TEXT": "Queda donde caíste. Si mueres otra vez antes de recogerlo, se pierde para siempre."
+        }
+      }
     }
   },
   "SERVICE": {

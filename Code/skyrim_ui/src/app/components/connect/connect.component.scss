@@ -1,20 +1,52 @@
 @use 'env';
 
-@use 'functions/mod';
 @use 'mixins/gapped-vertical';
+
+:host {
+  display: block;
+}
 
 .container {
   @include gapped-vertical.gapped-vertical(env.$size-gap);
 
   display: flex;
   flex-direction: column;
-  align-items: center;
+  color: var(--bone);
+}
 
-  ::ng-deep {
-    strong {
-      color: mod.mod(env.$color-background, 1);
-    }
+.code {
+  color: var(--ash);
+
+  strong {
+    margin-left: 0.3rem;
+    font-size: 1.6rem;
+    letter-spacing: 0.06em;
+    color: var(--brass);
   }
+}
+
+.container > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  color: var(--ash);
+}
+
+.primary {
+  padding: 0.7rem 2rem;
+  font-size: 1.4rem;
+  color: var(--brass);
+  border: 1px solid var(--brass);
+
+  &:hover:not([disabled]),
+  &:focus-visible {
+    color: var(--slate);
+    background: var(--brass);
+  }
+}
+
+.options {
+  align-self: flex-start;
 }
 
 .password-options {
@@ -44,32 +76,33 @@
 }
 
 p {
-  text-align: center;
+  margin: 0;
   line-height: env.$size-line;
 }
 
 .friend {
   display: flex;
-  align-items: center;
 }
 
-input {
-  width: 100%;
+.friend-name {
+  flex: 1 1 auto;
+  padding: 0.6rem;
+  font-size: 1.5rem;
+  text-align: left;
+  color: var(--frost);
+  border-left: 3px solid transparent;
 
-  &[type='password'] {
-    border: 3px solid #808081;
+  &:hover:not([disabled]),
+  &:focus-visible {
+    background: rgba(194, 163, 92, 0.14);
+    border-color: var(--brass);
   }
 }
 
-.warning {
-  color: rgb(247, 54, 54);
+input:not([type='checkbox']) {
+  width: 100%;
 }
 
-hr {
-  border: 0;
-  clear: both;
-  display: block;
-  width: 80%;
-  background-color: grey;
-  height: 1px;
+.warning {
+  color: var(--blood-text);
 }

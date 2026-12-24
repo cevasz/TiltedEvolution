@@ -15,6 +15,8 @@ import { ActionButtonsComponent } from './components/action-buttons/action-butto
 import { ChatComponent } from './components/chat/chat.component';
 import { ConnectComponent } from './components/connect/connect.component';
 import { ConnectPasswordComponent } from './components/connect-password/connect-password.component';
+import { ConstellationsComponent } from './components/constellations/constellations.component';
+import { CoopHudComponent } from './components/coop-hud/coop-hud.component';
 import { DebugComponent } from './components/debug/debug.component';
 import { DisconnectComponent } from './components/disconnect/disconnect.component';
 import { DropdownOptionComponent } from './components/dropdown/dropdown-option.component';
@@ -34,6 +36,7 @@ import { RootComponent } from './components/root/root.component';
 import { ServerListComponent } from './components/server-list/server-list.component';
 import { SettingsComponent } from './components/settings/settings.component';
 import { StartComponent } from './components/start/start.component';
+import { StashComponent } from './components/stash/stash.component';
 import { ToggleComponent } from './components/toggle/toggle.component';
 import { WindowComponent } from './components/window/window.component';
 import { HealthDirective } from './directives/health.directive';
@@ -56,6 +59,8 @@ import { TranslocoRootModule } from './transloco-root.module';
     ChatComponent,
     ConnectComponent,
     ConnectPasswordComponent,
+    ConstellationsComponent,
+    CoopHudComponent,
     DebugComponent,
     DisconnectComponent,
     DropdownComponent,
@@ -76,6 +81,7 @@ import { TranslocoRootModule } from './transloco-root.module';
     ServerListComponent,
     SettingsComponent,
     StartComponent,
+    StashComponent,
     ToggleComponent,
     WindowComponent,
     CheckboxDirective,

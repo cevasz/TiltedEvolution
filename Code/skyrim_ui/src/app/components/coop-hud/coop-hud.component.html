@@ -1,0 +1,71 @@
+@if (ownSeconds > 0) {
+  <div class="fallen" role="status">
+    <p class="title">{{ 'COMPONENT.COOP_HUD.YOU_FELL' | transloco }}</p>
+    <p class="seconds">{{ ownSeconds }}</p>
+    <p>{{ 'COMPONENT.COOP_HUD.WAIT_FOR_HELP' | transloco }}</p>
+  </div>
+} @else {
+  @if (reviving$ | async) {
+    <div class="helping">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="track" cx="32" cy="32" r="28" />
+        <circle class="progress" cx="32" cy="32" r="28" />
+      </svg>
+      <p>{{ 'COMPONENT.COOP_HUD.HELPING' | transloco }}</p>
+    </div>
+  } @else {
+    @for (friend of friends; track friend.playerId) {
+      <div class="friend-fallen" role="status">
+        <p class="title">
+          {{
+            'COMPONENT.COOP_HUD.FRIEND_FELL'
+              | transloco: { name: nameOf(friend.playerId) }
+          }}
+          <span>{{ friend.seconds }}</span>
+        </p>
+        <p><kbd>E</kbd> {{ 'COMPONENT.COOP_HUD.HOLD_TO_HELP' | transloco }}</p>
+      </div>
+    }
+  }
+
+  @if (grave && showGraveMessage) {
+    <p class="grave-message" role="status">
+      @if (grave.recovered > 0) {
+        {{
+          'COMPONENT.COOP_HUD.GOLD_RECOVERED'
+            | transloco: { gold: grave.recovered }
+        }}
+      } @else if (grave.place) {
+        {{
+          'COMPONENT.COOP_HUD.GOLD_LOST_AT'
+            | transloco: { gold: grave.gold, place: grave.place }
+        }}
+      } @else {
+        {{ 'COMPONENT.COOP_HUD.GOLD_LOST' | transloco: { gold: grave.gold } }}
+      }
+    </p>
+  } @else if (grave?.gold && direction && direction.distance >= 0) {
+    <div class="grave-direction">
+      <svg
+        viewBox="0 0 24 24"
+        [style.transform]="'rotate(' + direction.angle + 'deg)'"
+        aria-hidden="true"
+      >
+        <path d="M12 2 19 20 12 16 5 20Z" />
+      </svg>
+      {{
+        'COMPONENT.COOP_HUD.GOLD_AT'
+          | transloco: { gold: grave!.gold, distance: direction.distance }
+      }}
+    </div>
+  }
+}
+
+@if (tip) {
+  <aside class="tip" role="status">
+    <p class="title">
+      {{ 'COMPONENT.COOP_HUD.TIP.' + tip + '.TITLE' | transloco }}
+    </p>
+    <p>{{ 'COMPONENT.COOP_HUD.TIP.' + tip + '.TEXT' | transloco }}</p>
+  </aside>
+}

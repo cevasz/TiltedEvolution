@@ -1,17 +1,17 @@
 <div class="container">
+  <h1>{{ 'COMPONENT.CONNECT.JOIN' | transloco }}</h1>
   @if (ownCode$ | async; as code) {
-    <p>
+    <p class="code">
       {{ 'COMPONENT.CONNECT.OWN_CODE' | transloco }}
       <strong>{{ code }}</strong>
     </p>
   }
-  <h2>{{ 'COMPONENT.CONNECT.JOIN' | transloco }}</h2>
   @for (friend of friends; track friend.name) {
     <div class="friend">
       <button
+        class="friend-name"
         [disabled]="connecting"
         (click)="join(friend)"
-        data-style-ornament="simple"
       >
         {{ friend.name }}
       </button>
@@ -27,27 +27,28 @@
       </button>
     </div>
   }
-  <input
-    #input
-    type="text"
-    [placeholder]="'COMPONENT.CONNECT.ADDRESS' | transloco"
-    (keydown.enter)="connect()"
-    [(ngModel)]="address"
-    spellcheck="false"
-  />
-  <input
-    type="text"
-    [placeholder]="'COMPONENT.CONNECT.FRIEND_NAME' | transloco"
-    (keydown.enter)="connect()"
-    [(ngModel)]="friendName"
-    spellcheck="false"
-  />
+  <label>
+    {{ 'COMPONENT.CONNECT.ADDRESS' | transloco }}
+    <input
+      #input
+      type="text"
+      placeholder="CH00-009D"
+      (keydown.enter)="connect()"
+      [(ngModel)]="address"
+      spellcheck="false"
+    />
+  </label>
+  <label>
+    {{ 'COMPONENT.CONNECT.FRIEND_NAME' | transloco }}
+    <input
+      type="text"
+      (keydown.enter)="connect()"
+      [(ngModel)]="friendName"
+      spellcheck="false"
+    />
+  </label>
   <app-action-buttons>
-    <button
-      [disabled]="connecting"
-      (click)="connect()"
-      data-style-ornament="simple"
-    >
+    <button class="primary" [disabled]="connecting" (click)="connect()">
       {{ 'COMPONENT.CONNECT.CONNECT' | transloco }}
     </button>
     <button
@@ -58,11 +59,10 @@
       {{ 'COMPONENT.CONNECT.CANCEL' | transloco }}
     </button>
   </app-action-buttons>
-  <hr />
   <button
+    class="options"
     (click)="showOptions = !showOptions"
     [attr.aria-expanded]="showOptions"
-    data-style-ornament="simple"
   >
     {{ 'COMPONENT.CONNECT.OPTIONS' | transloco }}
   </button>

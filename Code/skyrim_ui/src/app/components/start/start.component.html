@@ -1,31 +1,33 @@
-<h1>{{ 'COMPONENT.START.TITLE' | transloco }}</h1>
 @if (waiting$ | async) {
-  <p>{{ 'COMPONENT.START.WAITING' | transloco }}</p>
+  <app-constellations></app-constellations>
+  <h1>{{ 'COMPONENT.START.WAITING' | transloco }}</h1>
+  <p>{{ 'COMPONENT.START.WAITING_INFO' | transloco }}</p>
   @if (ownCode$ | async; as code) {
-    <p>
+    <p class="code">
       {{ 'COMPONENT.CONNECT.OWN_CODE' | transloco }}
       <strong>{{ code }}</strong>
     </p>
   }
-  <button (click)="startJourney()" data-style-ornament="simple">
-    {{ 'COMPONENT.START.START_NOW' | transloco }}
+  <button class="choice" (click)="startJourney()">
+    <span class="name">{{ 'COMPONENT.START.START_NOW' | transloco }}</span>
   </button>
-  <button (click)="leaveLobby()" data-style-ornament="simple">
-    {{ 'COMPONENT.CONNECT.CANCEL' | transloco }}
+  <button class="choice" (click)="leaveLobby()">
+    <span class="name">{{ 'COMPONENT.CONNECT.CANCEL' | transloco }}</span>
   </button>
 } @else if (choosingFriend) {
   <app-connect (done)="choosingFriend = false"></app-connect>
 } @else {
-  <button (click)="travelTogether()" data-style-ornament="simple">
-    {{ 'COMPONENT.START.JOURNEY' | transloco }}
+  <h1>{{ 'COMPONENT.START.TITLE' | transloco }}</h1>
+  <button class="choice main" (click)="travelTogether()">
+    <span class="name">{{ 'COMPONENT.START.JOURNEY' | transloco }}</span>
+    <span>{{ 'COMPONENT.START.JOURNEY_INFO' | transloco }}</span>
   </button>
-  <p>{{ 'COMPONENT.START.JOURNEY_INFO' | transloco }}</p>
-  <button (click)="newCharacter()" data-style-ornament="simple">
-    {{ 'COMPONENT.START.NEW_CHARACTER' | transloco }}
+  <button class="choice" (click)="close()">
+    <span class="name">{{ 'COMPONENT.START.CONTINUE' | transloco }}</span>
+    <span>{{ 'COMPONENT.START.CONTINUE_INFO' | transloco }}</span>
   </button>
-  <p>{{ 'COMPONENT.START.NEW_CHARACTER_INFO' | transloco }}</p>
-  <button (click)="close()" data-style-ornament="simple">
-    {{ 'COMPONENT.START.CONTINUE' | transloco }}
+  <button class="choice" (click)="newCharacter()">
+    <span class="name">{{ 'COMPONENT.START.NEW_CHARACTER' | transloco }}</span>
+    <span>{{ 'COMPONENT.START.NEW_CHARACTER_INFO' | transloco }}</span>
   </button>
-  <p>{{ 'COMPONENT.START.CONTINUE_INFO' | transloco }}</p>
 }

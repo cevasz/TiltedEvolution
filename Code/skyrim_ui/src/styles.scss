@@ -14,11 +14,6 @@
 
 input {
   font-size: inherit;
-  opacity: 0.7;
-
-  &:hover:not([disabled]) {
-    opacity: 1;
-  }
 }
 
 ::selection {
@@ -55,14 +50,37 @@ select {
   color: mod.mod(env.$color-background, 1);
 }
 
-input[type='text'] {
-  border: 3px solid #808081;
+h1,
+h2 {
+  margin: 0;
+  font-weight: normal;
+  color: var(--bone);
+}
+
+h1 {
+  font-size: 2.2rem;
+}
+
+h2 {
+  font-size: 1.4rem;
+}
+
+input[type='text'],
+input[type='password'] {
+  font-size: 1.3rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid var(--iron);
+
   &:hover {
-    border: 3px solid mod.mod(env.$color-background, 0.75);
+    border-color: var(--ash);
   }
 
-  &:focus-visible {
-    border: 3px solid mod.mod(env.$color-background, 0.9);
+  &:focus {
+    border-color: var(--brass);
+  }
+
+  &::placeholder {
+    color: #72787b;
   }
 }
 
@@ -83,16 +101,23 @@ option {
 
 button {
   border: 0;
-  opacity: 0.5;
-  font-size: 1rem;
-  text-transform: uppercase;
+  font-size: 1.15rem;
   background: transparent;
   padding: env.$size-gap * 0.5;
-  color: mod.mod(env.$color-background, 1);
+  color: #c9c4b6;
 
   &:hover:not([disabled]),
+  &:focus-visible,
   &[data-style-active='true'] {
-    opacity: 1;
+    color: var(--bone);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--brass);
+  }
+
+  &[disabled] {
+    opacity: 0.45;
   }
 
   &[data-style-active='true'][data-style-ornament='inverted'] {
@@ -103,7 +128,8 @@ button {
     }
   }
 
-  &:hover:not([disabled])[data-style-ornament='simple'] {
+  &:hover:not([disabled])[data-style-ornament='simple'],
+  &:focus-visible[data-style-ornament='simple'] {
     &::before,
     &::after {
       opacity: 1 !important;
@@ -185,6 +211,15 @@ button {
 
 :root {
   font-size: 16px;
+  --slate: #14171a;
+  --iron: #3b4147;
+  --bone: #e6e0d0;
+  --ash: #a4a9ab;
+  --brass: #c2a35c;
+  --frost: #8fc3d6;
+  --blood: #a3352c;
+  // Blood that can be read on slate
+  --blood-text: #e0705f;
   --scrollbar-thickness: 0.7rem;
   // Font Awesome 7 makes icons fixed width by default, keep them at their natural width.
   --fa-width: auto;
@@ -286,7 +321,7 @@ body {
   margin: 0;
   cursor: default;
   overflow: hidden;
-  color: mod.mod(env.$color-background);
+  color: var(--bone);
   background: transparent;
 }
 
@@ -301,7 +336,9 @@ body {
 }
 
 hr {
-  border-image: url(./assets/images/separator/single.svg) 3;
+  height: 1px;
+  border: 0;
+  background: var(--iron);
 }
 
 .separator {
@@ -338,5 +375,13 @@ hr {
 
   &:after {
     margin-right: -100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
   }
 }

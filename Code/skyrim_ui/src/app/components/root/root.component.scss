@@ -1,9 +1,7 @@
 @use 'sass:color';
 @use 'env';
 
-@use 'mixins/gapped-vertical';
 @use 'functions/mod';
-@use 'functions/rem';
 
 :host {
   display: block;
@@ -72,96 +70,79 @@
   }
 }
 
-.background-element {
-  opacity: 30%;
-}
+// Views open next to the menu, which stays usable
+::ng-deep .app-root-popups > app-popup {
+  left: 25rem;
+  width: calc(100vw - 25rem);
 
-::ng-deep {
-  .app-root-popups {
-    > app-popup > app-window {
-      max-width: 32vw;
-      min-width: 20vw;
-    }
+  > app-window {
+    min-width: 26rem;
+    max-width: 38rem;
+  }
 
-    > app-popup[data-popup='server'] > app-window {
-      max-width: 75vw;
-      min-width: 40vw;
-    }
-
-    > app-popup[data-popup='playerManager'] > app-window {
-      max-width: 30vw;
-      min-width: 25vw;
-    }
+  &[data-popup='server'] > app-window,
+  &[data-popup='stash'] > app-window {
+    max-width: calc(100% - 2rem);
   }
 }
 
-.app-root-controls {
-  @include gapped-vertical.gapped-vertical(env.$size-gap);
-
-  position: absolute;
-  left: env.$size-gap;
-  display: flex;
-  flex-direction: column;
-  width: 32vw;
-  bottom: env.$size-gap;
+.covered {
+  display: none;
 }
 
-.app-root-menu,
-.app-root-chat {
+.app-root-controls {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: 25rem;
+  padding: 1.5rem 1.8rem 1.2rem;
+  color: var(--bone);
+  background: rgba(20, 23, 26, 0.92);
+  border-right: 6px double var(--iron);
+}
+
+app-constellations {
   flex: 0 0 auto;
 }
 
 .app-root-menu {
   display: flex;
-  height: 4rem;
-  margin: 0 auto;
+  flex-direction: column;
+  flex: 0 0 auto;
+  margin: 1rem 0;
 
   > button {
-    flex: 1 1 auto;
-    padding-top: 0;
-    padding-bottom: 0;
+    padding: 0.55rem 0.8rem;
+    font-size: 1.5rem;
+    text-align: left;
+    border-left: 3px solid transparent;
+
+    &:hover:not([disabled]),
+    &:focus-visible,
+    &[data-style-active='true'] {
+      background: rgba(194, 163, 92, 0.14);
+      border-color: var(--brass);
+    }
+  }
+}
+
+.app-root-host {
+  margin: 0 0 1rem;
+  line-height: env.$size-line;
+  color: var(--ash);
+
+  strong {
+    color: var(--brass);
+    font-size: 1.3em;
   }
 }
 
 .app-root-chat {
-  width: 100%;
-  height: 30vh;
   display: flex;
-  flex-direction: column;
-
-  > app-chat {
-    margin: 0.1rem;
-    flex: 1 1 auto;
-  }
-}
-
-// Note: due to how `-webkit-background-clip` renders clipped text (that's needed for
-// the cooldown effect), we need to apply a few workarounds to make it look just right. I'm sorry!
-
-.cooldown-supporting-text-normal {
-  color: mod.mod(env.$color-background, 0.8);
-  transition: color 0.3s linear;
-}
-
-.cooldown-supporting-text-animating {
-  color: mod.mod(env.$color-background, 0.3);
-}
-
-.text-cooldown-effect {
-  --cooldown-duration: 10s;
-  background: linear-gradient(
-    to left,
-    mod.mod(env.$color-background, 0.3) 50%,
-    mod.mod(env.$color-background, 1) 50%
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  transition: background-position var(--cooldown-duration) linear;
-  color: transparent;
-  background-size: 200%;
-  background-position: 0%;
-
-  &.cooldown-active {
-    background-position: 100%;
-  }
+  flex: 1 1 0;
+  min-height: 0;
+  border-top: 1px solid var(--iron);
 }

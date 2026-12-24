@@ -87,6 +87,13 @@ void CoopService::OnUpdate(const UpdateEvent& acEvent) noexcept
     {
         m_scalingTimer = 0.0;
         RunScaling();
+
+        // The UI explains its features from here on, not in the middle of the intro
+        if (!m_isTogether && m_world.GetPartyService().IsInParty() && !m_world.GetIntroService().IsRunning())
+        {
+            m_isTogether = true;
+            Execute("together", CefListValue::Create());
+        }
     }
 
     RunRevive(acEvent.Delta);
@@ -106,6 +113,7 @@ void CoopService::OnDisconnected(const DisconnectedEvent&) noexcept
         PlayerCharacter::Get()->AddOrRemoveItem(item);
     m_deposits.clear();
     m_ownItems.clear();
+    m_isTogether = false;
 
     m_damageToEnemies = 1.f;
     m_damageFromEnemies = 1.f;

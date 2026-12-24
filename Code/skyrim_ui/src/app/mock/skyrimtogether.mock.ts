@@ -11,10 +11,16 @@ import {
 import { EventEmitter } from 'events';
 import { fromEvent } from 'rxjs';
 import { MessageTypes } from '../services/chat.service';
+import { StashItem } from '../models/stash-item';
 import { ErrorEvents } from '../services/error.service';
 import { MockPlayer } from './mock-player';
 
 let nextPlayerId = 1;
+
+function mockItem(values: (string | number | boolean)[], id: number) {
+  const [name, type, count, enchanted, quality] = values;
+  return { id, name, type, count, enchanted, quality } as StashItem;
+}
 
 const playerStore = createStore(
   { name: 'players' },
@@ -28,6 +34,25 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
   private playerName = 'Local Player';
   private showEvents = true;
   private localPlayerId: number;
+  private readonly ownItems = [
+    ['Espada de acero', 41, 1, false, 2],
+    ['Flecha de hierro', 42, 37, false, 0],
+    ['Poción curativa menor', 46, 4, false, 0],
+    ['Casco de cuero', 26, 1, true, 0],
+    ['Flor de montaña azul', 30, 6, false, 0],
+    ['Lingote de hierro', 32, 12, false, 0],
+  ].map(mockItem);
+  private readonly stash = [
+    ['Arco largo de caza', 41, 1, true, 1],
+    ['Pergamino de tormenta de fuego', 23, 2, false, 0],
+    ['Gema de alma común', 52, 3, false, 0],
+    ['Espada de otro mod', 41, 1, false, 0],
+  ].map((item, id) => ({
+    ...mockItem(item, id),
+    id: id + 1,
+    owner: 'Manu',
+    missing: id === 3,
+  }));
   public readonly players$ = playerStore.pipe(selectAllEntities());
 
   connect(host: string, port: number, password: string): void {
@@ -106,11 +131,14 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
   }
 
   revealPlayers(): void {
-    this.sendMessage(MessageTypes.SYSTEM_MESSAGE, "Revealing players...");
+    this.sendMessage(MessageTypes.SYSTEM_MESSAGE, 'Revealing players...');
   }
 
   setTime(hours: number, minutes: number): void {
-    this.sendMessage(MessageTypes.SYSTEM_MESSAGE, `Setting time to "${hours}:${minutes}"!`);
+    this.sendMessage(
+      MessageTypes.SYSTEM_MESSAGE,
+      `Setting time to "${hours}:${minutes}"!`,
+    );
   }
 
   sendMessage(type: MessageTypes, message: string): void {
@@ -143,6 +171,49 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
     this.disconnect();
     this.emit('mainMenu', false);
     this.emit('enterGame');
+  }
+
+  openStash(): void {
+    this.emit('ownItems', this.withIndexes());
+    this.emit('stash', this.stash);
+  }
+
+  stashDeposit(id: number, count: number): void {
+    this.move(this.ownItems, this.stash, this.ownItems[id], count);
+    this.openStash();
+  }
+
+  stashWithdraw(id: number, count: number): void {
+    const item = this.stash.find(i => i.id === id);
+    this.move(this.stash, this.ownItems, item, count);
+    this.openStash();
+  }
+
+  private withIndexes(): StashItem[] {
+    return this.ownItems.map((item, id) => ({ ...item, id }));
+  }
+
+  private move(
+    from: StashItem[],
+    to: StashItem[],
+    item: StashItem | undefined,
+    count: number,
+  ): void {
+    if (!item || item.missing) {
+      this.emit('stashRefused');
+      return;
+    }
+    const same = to.find(i => i.name === item.name);
+    if (same) {
+      same.count += count;
+    } else {
+      const id = Math.max(0, ...to.map(i => i.id)) + 1;
+      to.push({ ...item, id, count, owner: this.playerName });
+    }
+    item.count -= count;
+    if (item.count <= 0) {
+      from.splice(from.indexOf(item), 1);
+    }
   }
 
   uiReady(): void {}

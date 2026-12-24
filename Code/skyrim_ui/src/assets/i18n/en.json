@@ -30,7 +30,7 @@
       "HOST_INFO": "Your friends will be able to join you.",
       "JOIN": "Play with a friend",
       "FORGET": "Forget",
-      "FRIEND_NAME": "Their name, to remember them"
+      "FRIEND_NAME": "Their name, to remember it (optional)"
     },
     "DISCONNECT": {
       "PROMPT": "Are you sure you want to disconnect?",
@@ -91,12 +91,13 @@
     "ROOT": {
       "CONNECT": "Connect",
       "DISCONNECT": "Disconnect",
-      "REVEAL_PLAYERS": "Reveal Players",
+      "REVEAL_PLAYERS": "Show where they are",
       "RECONNECT": "Reconnect",
-      "PLAYER_MANAGER": "Player Manager",
+      "PLAYER_MANAGER": "Companions",
       "SETTINGS": "Settings",
       "CONNECTION_IN_PROGRESS": "Connection in progress...",
-      "HOST_ADDRESS": "Your code:"
+      "HOST_ADDRESS": "Your code:",
+      "STASH": "Shared stash"
     },
     "SERVER_LIST": {
       "SEARCH": "Search...",
@@ -157,13 +158,77 @@
     "START": {
       "JOURNEY": "Travel with a friend",
       "JOURNEY_INFO": "Wake up together on the cart to Helgen and live through the intro at the same time.",
-      "WAITING": "Waiting for your friend. The journey starts by itself once they arrive.",
+      "WAITING": "Waiting for your friend",
       "START_NOW": "Start without waiting",
       "TITLE": "Play together",
       "NEW_CHARACTER": "New character",
       "NEW_CHARACTER_INFO": "Create your character and start in Whiterun, without the Helgen intro.",
       "CONTINUE": "Continue with a saved character",
-      "CONTINUE_INFO": "Closes this window. Use the game's Continue or Load, then press F2 to connect."
+      "CONTINUE_INFO": "Closes this window. Use the game's Continue or Load, then press F2 to connect.",
+      "WAITING_INFO": "The journey starts on its own once they arrive."
+    },
+    "STASH": {
+      "TITLE": "Shared stash",
+      "INFO": "Anyone in your party can take what you leave here, and it will still be here next time you play.",
+      "REFUSED": "That item couldn't be moved. Your friend may have been faster, or the stash is full.",
+      "OWN": "What you carry",
+      "STORED": "In the stash",
+      "OWN_EMPTY": "You carry nothing of this kind that can be stored.",
+      "EMPTY": "Nothing here. Pick one of your items to store it.",
+      "DEPOSIT": "Put in the stash",
+      "TAKE": "Take from the stash",
+      "MOVE_ALL": "All",
+      "FROM": "From {{name}}",
+      "MISSING": "From a mod you don't have",
+      "FILTER": {
+        "ALL": "All",
+        "WEAPONS": "Weapons",
+        "ARMOR": "Armor",
+        "POTIONS": "Potions",
+        "BOOKS": "Books",
+        "MISC": "Misc"
+      },
+      "QUALITY": {
+        "1": "(Fine)",
+        "2": "(Superior)",
+        "3": "(Exquisite)",
+        "4": "(Flawless)",
+        "5": "(Epic)",
+        "6": "(Legendary)"
+      }
+    },
+    "COOP_HUD": {
+      "YOU_FELL": "You have fallen",
+      "WAIT_FOR_HELP": "Hold on. Your friend can still help you up.",
+      "FRIEND_FELL": "{{name}} has fallen",
+      "HOLD_TO_HELP": "Get close and hold it to help them up",
+      "HELPING": "Helping your friend up",
+      "GOLD_LOST": "You lost {{gold}} gold. Go back for it.",
+      "GOLD_LOST_AT": "You lost {{gold}} gold in {{place}}. Go back for it.",
+      "GOLD_RECOVERED": "You recovered {{gold}} gold",
+      "GOLD_AT": "{{gold}} gold, {{distance}} m away",
+      "TIP": {
+        "TOGETHER": {
+          "TITLE": "You no longer travel alone",
+          "TEXT": "Press F2 to talk to your party, see where they are or open the shared stash."
+        },
+        "LOOT": {
+          "TITLE": "To each their own loot",
+          "TEXT": "You both find your own rewards in chests and on enemies. Put what you want to share in the stash."
+        },
+        "ENEMIES": {
+          "TITLE": "Tougher foes",
+          "TEXT": "Enemies take and deal more damage while you fight side by side."
+        },
+        "DOWNED": {
+          "TITLE": "Leave no one behind",
+          "TEXT": "A fallen friend holds on for a few seconds. Reach them and hold E to help them up."
+        },
+        "GRAVE": {
+          "TITLE": "Your gold awaits",
+          "TEXT": "It lies where you fell. Die again before picking it up and it's gone for good."
+        }
+      }
     }
   },
   "SERVICE": {

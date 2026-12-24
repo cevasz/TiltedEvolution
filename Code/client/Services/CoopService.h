@@ -75,6 +75,7 @@ private:
     std::atomic<float> m_damageToEnemies{1.f};
     std::atomic<float> m_damageFromEnemies{1.f};
     double m_scalingTimer = 0.0;
+    bool m_isTogether = false;
 
     // What the stash window currently lists as the player's own
     Vector<Inventory::Entry> m_ownItems{};

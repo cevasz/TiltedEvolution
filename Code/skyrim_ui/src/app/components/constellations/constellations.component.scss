@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+path {
+  fill: none;
+  stroke-width: 0.9;
+}
+
+.own {
+  stroke: rgba(230, 224, 208, 0.55);
+
+  circle,
+  .star {
+    fill: var(--bone);
+    stroke: none;
+  }
+}
+
+.friend,
+.link {
+  stroke: rgba(143, 195, 214, 0.35);
+  stroke-dasharray: 2 5;
+}
+
+.friend circle,
+.friend .star {
+  fill: var(--frost);
+  stroke: none;
+  opacity: 0.4;
+}
+
+.link {
+  visibility: hidden;
+}
+
+.found {
+  .friend,
+  .link {
+    stroke: rgba(143, 195, 214, 0.75);
+    stroke-dasharray: none;
+  }
+
+  .friend circle,
+  .friend .star {
+    opacity: 1;
+  }
+
+  .link {
+    visibility: visible;
+  }
+}
