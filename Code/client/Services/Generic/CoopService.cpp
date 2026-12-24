@@ -171,6 +171,7 @@ void CoopService::OnDisconnected(const DisconnectedEvent&) noexcept
     m_isHandTaken = false;
     m_helper = 0;
     m_isReaching = false;
+    m_pendingAnimations.clear();
     m_questionEnd = {};
     ShowReviveProgress(0.0, false);
 
@@ -382,6 +383,7 @@ void CoopService::OnDowned(const NotifyDowned& acMessage) noexcept
         m_downedPlayers[acMessage.PlayerId] = std::chrono::steady_clock::now() + std::chrono::seconds(acMessage.Seconds);
 
     ShowDowned(acMessage.PlayerId, acMessage.Seconds);
+    KneelOrStand(acMessage.PlayerId, acMessage.Seconds != 0);
 }
 
 void CoopService::OnRevive(const NotifyRevive& acMessage) noexcept
@@ -666,8 +668,46 @@ void CoopService::PlayGesture(Actor* apActor, const uint32_t aGesture) noexcept
     m_gestures[apActor->formID] = std::chrono::steady_clock::now() + cGestureTime;
 }
 
+// The game drops others like a corpse when they run out of health, and never lets them get up again
+void CoopService::KneelOrStand(const uint32_t aPlayerId, const bool aIsDown) noexcept
+{
+    const Actor* pActor = GetPlayerActor(aPlayerId);
+    if (!pActor)
+        return;
+
+    const uint32_t cFormId = pActor->formID;
+    std::erase_if(m_pendingAnimations, [cFormId](const PendingAnimation& acPending) { return acPending.FormId == cFormId; });
+
+    const auto cNow = std::chrono::steady_clock::now();
+    if (aIsDown)
+    {
+        m_pendingAnimations.push_back({cFormId, "IdleForceDefaultState", cNow + 700ms});
+        m_pendingAnimations.push_back({cFormId, "BleedOutStart", cNow + 1300ms});
+    }
+    else
+    {
+        m_pendingAnimations.push_back({cFormId, "BleedOutStop", cNow});
+        // In case they weren't on their knees yet
+        m_pendingAnimations.push_back({cFormId, "IdleForceDefaultState", cNow + 2500ms});
+    }
+}
+
 void CoopService::RunGestures() noexcept
 {
+    std::erase_if(
+        m_pendingAnimations,
+        [](const PendingAnimation& acPending)
+        {
+            if (std::chrono::steady_clock::now() < acPending.Time)
+                return false;
+            if (Actor* pActor = Cast<Actor>(TESForm::GetById(acPending.FormId)))
+            {
+                BSFixedString event(acPending.pEvent);
+                pActor->SendAnimationEvent(&event);
+            }
+            return true;
+        });
+
     for (auto it = m_gestures.begin(); it != m_gestures.end();)
     {
         if (std::chrono::steady_clock::now() < it->second)

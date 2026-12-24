@@ -71,11 +71,11 @@ p {
   position: absolute;
   left: 0;
   right: 0;
-  top: 64vh;
+  top: 58vh;
 
   // Its lines come and go, the rest stays in place
   &.own {
-    top: 48vh;
+    top: 55vh;
   }
 }
 

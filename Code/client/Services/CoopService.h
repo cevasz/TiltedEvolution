@@ -91,6 +91,7 @@ private:
     void TakeHand(bool aIsReaching) noexcept;
     void ReachForEachOther(uint32_t aPlayerId, bool aIsReaching) const noexcept;
     void PlayGesture(Actor* apActor, uint32_t aGesture) noexcept;
+    void KneelOrStand(uint32_t aPlayerId, bool aIsDown) noexcept;
     void SendOwnItems() noexcept;
     void ShowDowned(uint32_t aPlayerId, uint32_t aSeconds) const noexcept;
     void ShowReviveProgress(double aProgress, bool aIsTogether) noexcept;
@@ -129,6 +130,14 @@ private:
     // Actors in the middle of a gesture, most of those go on until they are stopped
     Map<uint32_t, std::chrono::steady_clock::time_point> m_gestures{};
     bool m_wasFirstPerson = false;
+    // Animations for later, one can only follow the other after a moment
+    struct PendingAnimation
+    {
+        uint32_t FormId;
+        const char* pEvent;
+        std::chrono::steady_clock::time_point Time;
+    };
+    Vector<PendingAnimation> m_pendingAnimations{};
 
     int32_t m_graveGold = 0;
     GameId m_graveCell{};
