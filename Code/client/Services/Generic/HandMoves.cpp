@@ -266,7 +266,10 @@ void HandMoves::LetGo(Actor* apActor) noexcept
 {
     const BoneTree* pTree = GetTree(apActor);
     std::scoped_lock lock(s_lock);
-    const auto it = s_playing.find(pTree);
-    if (it != s_playing.end() && it->second.IsReaching)
-        it->second.End = glm::min(it->second.End, std::chrono::duration<float>(Clock::now() - it->second.Start).count() + cBlend);
+    if (!s_playing.contains(pTree))
+        return;
+
+    Playing& playing = s_playing[pTree];
+    if (playing.IsReaching)
+        playing.End = glm::min(playing.End, std::chrono::duration<float>(Clock::now() - playing.Start).count() + cBlend);
 }

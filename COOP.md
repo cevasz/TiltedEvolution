@@ -82,7 +82,7 @@ La selección es una franja de luz entre dos filetes. Sin tarjetas, sin bordes d
 |---|---|
 | Fondo, pizarra | `#14171a` |
 | Bordes, hierro | `#3b4147` |
-| Texto, hueso | `#e6e0d0` |
+| Texto, hueso | `#e4e7e7` |
 | Texto secundario, ceniza | `#a4a9ab` |
 | Logros, plata | `#d3dde2` |
 | Amigos y encantamientos, escarcha | `#8fc3d6` |
