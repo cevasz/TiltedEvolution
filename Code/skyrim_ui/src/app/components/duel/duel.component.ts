@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  HostBinding,
   HostListener,
   OnDestroy,
   OnInit,
@@ -38,6 +39,8 @@ export class DuelComponent implements OnInit, OnDestroy {
   public otherScore = 0;
   public result: 'WON' | 'LOST' | 'DRAW' | null = null;
   public hasLeft = false;
+  /** The panel makes room while the characters' hands are what to look at. */
+  @HostBinding('class.watching') public isWatching = false;
 
   private readonly pending: number[] = [];
   private timer?: ReturnType<typeof setTimeout>;
@@ -68,11 +71,13 @@ export class DuelComponent implements OnInit, OnDestroy {
 
   public play(move: number): void {
     // Picking again after a round starts the next one
-    if (this.hasLeft || (this.ownMove !== null && !this.result)) {
+    if (
+      this.hasLeft ||
+      this.isWatching ||
+      (this.ownMove !== null && !this.result)
+    ) {
       return;
     }
-    // The reaction to the round before, if it's still to come
-    clearTimeout(this.timer);
     this.result = null;
     this.otherMove = null;
     this.ownMove = move;
@@ -101,6 +106,7 @@ export class DuelComponent implements OnInit, OnDestroy {
 
   private count(): void {
     this.beat++;
+    this.isWatching = true;
     this.sound.play(Sound.Focus);
     this.timer = setTimeout(() => {
       if (this.beat < 3) {
@@ -114,12 +120,12 @@ export class DuelComponent implements OnInit, OnDestroy {
       this.ownScore += winner > 0 ? 1 : 0;
       this.otherScore += winner < 0 ? 1 : 0;
       this.sound.play(winner < 0 ? Sound.Fail : Sound.Success);
-      if (winner) {
-        this.timer = setTimeout(
-          () => this.interactions.react(winner > 0 ? 'LAUGH' : 'SURRENDER'),
-          REACTION_DELAY,
-        );
-      }
+      this.timer = setTimeout(() => {
+        this.isWatching = false;
+        if (winner) {
+          this.interactions.react(winner > 0 ? 'LAUGH' : 'SURRENDER');
+        }
+      }, REACTION_DELAY);
     }, BEAT);
   }
 

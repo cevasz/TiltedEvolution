@@ -40,23 +40,25 @@
   }
 </p>
 
-@if (!hasLeft) {
-  <div class="moves">
-    @for (move of moves; track move; let i = $index) {
-      <button
-        (click)="play(i)"
-        [disabled]="ownMove !== null && !result"
-        [class.chosen]="ownMove === i"
-      >
-        <app-constellation [shape]="move"></app-constellation>
-        <span
-          ><kbd>{{ i + 1 }}</kbd>
-          {{ 'COMPONENT.DUEL.' + move | transloco }}</span
+<div class="choices">
+  @if (!hasLeft) {
+    <div class="moves">
+      @for (move of moves; track move; let i = $index) {
+        <button
+          (click)="play(i)"
+          [disabled]="isWatching || (ownMove !== null && !result)"
+          [class.chosen]="ownMove === i"
         >
-      </button>
-    }
-  </div>
-}
-<button class="leave" (click)="close()">
-  <kbd>Esc</kbd> {{ 'COMPONENT.DUEL.LEAVE' | transloco }}
-</button>
+          <app-constellation [shape]="move"></app-constellation>
+          <span
+            ><kbd>{{ i + 1 }}</kbd>
+            {{ 'COMPONENT.DUEL.' + move | transloco }}</span
+          >
+        </button>
+      }
+    </div>
+  }
+  <button class="leave" (click)="close()">
+    <kbd>Esc</kbd> {{ 'COMPONENT.DUEL.LEAVE' | transloco }}
+  </button>
+</div>
