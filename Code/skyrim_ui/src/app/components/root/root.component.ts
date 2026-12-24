@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { takeUntil } from 'rxjs';
+import { combineLatest, takeUntil } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { fadeInOutActiveAnimation } from '../../animations/fade-in-out-active.animation';
 import { View } from '../../models/view.enum';
@@ -55,9 +55,11 @@ export class RootComponent implements OnInit {
   menuOpen$ = this.client.openingMenuChange.asObservable();
   inGame$ = this.client.inGameStateChange.asObservable();
   mainMenu$ = this.client.mainMenuChange.asObservable();
-  hasCompany$ = this.groupService
-    .selectMembersLength(true)
-    .pipe(map(count => count > 0));
+  // The list of members says nothing more once disconnected
+  hasCompany$ = combineLatest([
+    this.client.connectionStateChange,
+    this.groupService.selectMembersLength(true),
+  ]).pipe(map(([isConnected, count]) => isConnected && count > 0));
   hostAddress$ = this.client.hostAddressChange.asObservable();
   active$ = this.client.activationStateChange.asObservable();
   connectionInProgress$ =
