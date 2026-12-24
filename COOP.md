@@ -114,3 +114,4 @@ este plan, hay que apartarlo para que el servidor escriba uno nuevo; si no, el o
 - Las constelaciones del menú de habilidades son el dibujo propio del mod: piedra, papel, tijera y los dados. Se trazan estrella a estrella; la figura vencida se apaga y sus estrellas caen.
 - Teclas, filetes y rombos copian los del propio juego. Las animaciones solo responden a algo que ha pasado: abrir un panel, recibir un objeto, levantarse.
 - Los personajes también actúan, y lo ve el compañero: tienden la mano al intercambiar, se rinden o se ríen al acabar la ronda, y se agachan a levantar al caído.
+- Piedra, papel o tijera se juega con la mano: tres sacudidas del puño y la figura. El juego no trae esa animación, así que el mod mueve los huesos del brazo derecho (`HandMoves`), con poses calculadas a partir de su esqueleto.

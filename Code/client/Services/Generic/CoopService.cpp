@@ -2,6 +2,8 @@
 
 #include <Services/CoopService.h>
 
+#include "HandMoves.h"
+
 #include <Services/InputService.h>
 #include <Services/OverlayService.h>
 #include <Services/TransportService.h>
@@ -54,6 +56,7 @@ constexpr std::chrono::seconds cGestureTime{6};
 constexpr const char* cGestures[]{"IdleWave", "IdleSilentBow", "IdleSalute", "IdleApplaud2", "IdleLaugh", "IdleDrink", "IdleComeThisWay", "IdleCiceroDance1",
                                   // From here on nobody picks them: trading, losing and winning a round, and helping someone up
                                   "IdleGive", "IdleSurrender", "IdleLaugh", "IdleWarmHandsCrouched"};
+// After those come the moves of rock, paper, scissors
 constexpr uint32_t cPickedGestures = 8;
 constexpr uint32_t cHelpGesture = 11;
 
@@ -552,8 +555,13 @@ void CoopService::RunQuestion() noexcept
 
 void CoopService::PlayGesture(Actor* apActor, const uint32_t aGesture) noexcept
 {
-    if (aGesture >= std::size(cGestures) || apActor->IsInCombat())
+    if (apActor->IsInCombat())
         return;
+    if (aGesture >= std::size(cGestures))
+    {
+        HandMoves::Play(apActor, aGesture - static_cast<uint32_t>(std::size(cGestures)));
+        return;
+    }
     // The player is looking at a menu or helping a friend, only the others see it
     if (aGesture >= cPickedGestures && apActor == PlayerCharacter::Get())
         return;

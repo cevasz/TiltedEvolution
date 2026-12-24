@@ -29,8 +29,14 @@ export const GESTURES = [
   'DANCE',
 ] as const;
 
-/** What the friend sees the player do on its own, right after GESTURES in CoopService. */
-export const REACTIONS = ['GIVE', 'SURRENDER', 'LAUGH'] as const;
+/** What players do on their own, right after GESTURES in CoopService. */
+export const REACTIONS = [
+  'GIVE',
+  'SURRENDER',
+  'LAUGH',
+  'HELP',
+  ...MOVES,
+] as const;
 
 /** Above 0 when the first move wins, below when the second does. */
 export function compareMoves(a: number, b: number): number {

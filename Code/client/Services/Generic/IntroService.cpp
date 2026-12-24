@@ -121,14 +121,6 @@ bool StartNewGame() noexcept
     return true;
 }
 
-struct NiTransform
-{
-    float Rotation[3][3]{{1.f, 0.f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}};
-    glm::vec3 Translation{};
-    float Scale = 1.f;
-};
-static_assert(sizeof(NiTransform) == 0x34);
-
 // Along the cart, from Ralof's seat to the middle between him and Lokir
 constexpr glm::vec3 cFreeSeat{0.f, -48.f, 0.f};
 // The guest and the host trade places, each turned around to the other bench. From where they sit otherwise on the cart:

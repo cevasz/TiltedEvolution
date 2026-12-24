@@ -12,7 +12,10 @@ import { DestroyService } from '../../services/destroy.service';
 import { InteractionService } from '../../services/interaction.service';
 import { Sound, SoundService } from '../../services/sound.service';
 
+/** The hands shake at the same pace, see HandMoves in the client. */
 const BEAT = 450;
+/** Long enough to look at both hands. */
+const REACTION_DELAY = 1500;
 
 /** Rock, paper, scissors. Nobody gets to see the other's move before making their own. */
 @Component({
@@ -68,6 +71,8 @@ export class DuelComponent implements OnInit, OnDestroy {
     if (this.hasLeft || (this.ownMove !== null && !this.result)) {
       return;
     }
+    // The reaction to the round before, if it's still to come
+    clearTimeout(this.timer);
     this.result = null;
     this.otherMove = null;
     this.ownMove = move;
@@ -90,6 +95,7 @@ export class DuelComponent implements OnInit, OnDestroy {
     ) {
       return;
     }
+    this.interactions.react(MOVES[this.ownMove]);
     this.count();
   }
 
@@ -109,7 +115,10 @@ export class DuelComponent implements OnInit, OnDestroy {
       this.otherScore += winner < 0 ? 1 : 0;
       this.sound.play(winner < 0 ? Sound.Fail : Sound.Success);
       if (winner) {
-        this.interactions.react(winner > 0 ? 'LAUGH' : 'SURRENDER');
+        this.timer = setTimeout(
+          () => this.interactions.react(winner > 0 ? 'LAUGH' : 'SURRENDER'),
+          REACTION_DELAY,
+        );
       }
     }, BEAT);
   }
