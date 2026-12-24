@@ -374,6 +374,14 @@ void OverlayService::RunMainMenuUpdates() noexcept
         m_world.GetIntroService().RunMainMenuUpdates();
     }
 
+    // The game's compass and prompts would show through the mod's menus. It hides them for its own ones too.
+    const bool cHideHud = m_active && !cInMainMenu;
+    if (cHideHud != m_isHudHidden)
+    {
+        m_isHudHidden = cHideHud;
+        UI::Get()->menuSystemVisible = !cHideHud;
+    }
+
     if (cInMainMenu == m_inMainMenu)
         return;
 

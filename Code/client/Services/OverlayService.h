@@ -108,6 +108,7 @@ private:
     bool m_active = false;
     bool m_inGame = false;
     bool m_inMainMenu = false;
+    bool m_isHudHidden = false;
     std::atomic<bool> m_ready = false;
 
     enum class NewCharacterStep

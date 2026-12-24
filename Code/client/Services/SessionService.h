@@ -9,7 +9,8 @@ struct ConnectionErrorEvent;
  * @brief Brings two friends to the same server when both pick each other, without agreeing on who hosts.
  *
  * In the main menu's lobby both run a server and take turns between their own and the friend's, so they also meet when
- * only one of them can be reached from outside. In the game, whoever doesn't find the friend's server hosts.
+ * only one of them can be reached from outside. In the game, whoever doesn't find the friend's server hosts, and one of
+ * them looks a second time in case both did.
  */
 struct SessionService
 {
@@ -37,6 +38,7 @@ private:
     bool m_isMeeting = false;
     bool m_isLobby = false;
     bool m_atOwnServer = false;
+    bool m_canLookAgain = false;
     std::string m_friendEndpoint{};
     std::chrono::steady_clock::time_point m_leaveTime{};
 

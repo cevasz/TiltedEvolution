@@ -4,6 +4,7 @@
 
 #include <Services/HostService.h>
 #include <Services/OverlayService.h>
+#include <Services/PartyService.h>
 #include <Services/TransportService.h>
 
 #include <Events/ConnectionErrorEvent.h>
@@ -23,6 +24,8 @@ constexpr std::chrono::milliseconds cTimeAtFriendsServer{5000};
 constexpr int cMaxExtraTime = 2000;
 // In the game one side gives up well before the other, or both would end up hosting when they start together
 constexpr std::chrono::milliseconds cTimeUntilHosting[]{std::chrono::milliseconds{9000}, std::chrono::milliseconds{4000}};
+// Even so both may have ended up hosting. By the end of this the friend has surely decided, so one side looks again
+constexpr std::chrono::milliseconds cTimeAlone{10000};
 } // namespace
 
 SessionService::SessionService(World& aWorld, entt::dispatcher& aDispatcher, TransportService& aTransport) noexcept
@@ -41,6 +44,7 @@ void SessionService::Meet(const std::string& acFriendEndpoint) noexcept
 
     // Any order both sides agree on works
     const bool cIsFirst = HostService::GetAddress() + ":" < m_friendEndpoint;
+    m_canLookAgain = cIsFirst;
     if (!m_isLobby)
     {
         Visit(false);
@@ -71,7 +75,8 @@ void SessionService::Update() noexcept
     if (!m_isMeeting)
         return;
 
-    if (!m_isLobby && m_transport.IsOnline())
+    const bool cIsAlone = m_atOwnServer && m_world.GetPartyService().GetPartyMembers().size() < 2;
+    if (!m_isLobby && ((m_transport.IsOnline() && !cIsAlone) || m_world.GetOverlayService().IsInMainMenu()))
     {
         Stop();
         return;
@@ -86,11 +91,20 @@ void SessionService::Update() noexcept
         return;
     }
 
+    if (m_atOwnServer)
+    {
+        m_canLookAgain = false;
+        Visit(false);
+        return;
+    }
+
     // Playing already, so wait at the own server instead of leaving the world again and again
     HostService::LaunchServer();
     auto pArguments = CefListValue::Create();
     pArguments->SetString(0, HostService::GetAddress());
     m_world.GetOverlayService().GetOverlayApp()->ExecuteAsync("hostAddress", pArguments);
     Visit(true);
-    Stop();
+    m_leaveTime = std::chrono::steady_clock::now() + cTimeAlone;
+    if (!m_canLookAgain)
+        Stop();
 }
