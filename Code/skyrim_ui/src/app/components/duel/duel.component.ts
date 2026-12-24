@@ -108,6 +108,9 @@ export class DuelComponent implements OnInit, OnDestroy {
       this.ownScore += winner > 0 ? 1 : 0;
       this.otherScore += winner < 0 ? 1 : 0;
       this.sound.play(winner < 0 ? Sound.Fail : Sound.Success);
+      if (winner) {
+        this.interactions.react(winner > 0 ? 'LAUGH' : 'SURRENDER');
+      }
     }, BEAT);
   }
 

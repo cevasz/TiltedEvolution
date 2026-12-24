@@ -18,16 +18,33 @@ section {
   width: min(42rem, 46vw);
   padding: 3.5vh 0 0;
   background: rgba(0, 0, 0, 0.72);
-  border: solid rgba(230, 224, 208, 0.35);
-  border-width: 0 1px 0 0;
+  border: double rgba(230, 224, 208, 0.45);
+  border-width: 0 5px 0 0;
+  animation: open 240ms ease-out;
+  --from: -4rem;
 
   + section {
-    border-width: 0 0 0 1px;
+    border-width: 0 0 0 5px;
+    --from: 4rem;
   }
 
   // Everything but the side in use steps back
   &:not(.active) > * {
     opacity: 0.6;
+  }
+}
+
+@keyframes open {
+  from {
+    transform: translateX(var(--from));
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    color: #fff;
+    background-color: rgba(194, 163, 92, 0.55);
   }
 }
 
@@ -84,6 +101,11 @@ h1 {
   &.selected {
     @include selected.selected;
     color: #fff;
+  }
+
+  // Just came over from the other side
+  &.fresh {
+    animation: arrive 900ms ease-out;
   }
 
   &.missing {
@@ -148,7 +170,7 @@ footer {
   padding: 0 1.6rem;
   font-size: 1.15rem;
   background: rgba(0, 0, 0, 0.85);
-  border-top: 1px solid rgba(230, 224, 208, 0.35);
+  border-top: 5px double rgba(230, 224, 208, 0.45);
 
   p {
     margin: 0 auto 0 0;

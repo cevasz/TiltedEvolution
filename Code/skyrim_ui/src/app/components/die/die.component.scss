@@ -1,0 +1,27 @@
+:host {
+  position: relative;
+  display: inline-block;
+  font-size: 8rem;
+}
+
+// In the middle of the side that faces up
+span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 43%;
+  font-size: 0.24em;
+  line-height: 1;
+  color: var(--ash);
+
+  &.landed {
+    color: #fff;
+    animation: land 300ms ease-out;
+  }
+}
+
+@keyframes land {
+  from {
+    transform: scale(1.7);
+  }
+}

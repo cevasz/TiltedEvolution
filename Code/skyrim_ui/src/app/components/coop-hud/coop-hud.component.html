@@ -94,6 +94,18 @@
       <div class="rule"></div>
       <p>{{ announcement.text }}</p>
     </div>
+  } @else if (announcement.dice) {
+    <div class="announcement" role="status">
+      @for (value of announcement.dice; track $index) {
+        <app-die
+          [value]="value"
+          [isHigher]="
+            value > announcement.dice[0] || value > announcement.dice[1]
+          "
+        ></app-die>
+      }
+      <p class="late">{{ announcement.text }}</p>
+    </div>
   } @else {
     <p class="announcement" role="status">{{ announcement.text }}</p>
   }

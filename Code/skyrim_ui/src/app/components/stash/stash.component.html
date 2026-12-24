@@ -37,6 +37,7 @@
         <button
           class="row"
           [class.selected]="side === active && i === side.selected"
+          [class.fresh]="item.id === side.fresh"
           [class.missing]="item.missing"
           (mouseenter)="select(side, i)"
           (click)="select(side, i); move(false)"

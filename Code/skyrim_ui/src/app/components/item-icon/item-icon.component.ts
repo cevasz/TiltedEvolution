@@ -24,10 +24,6 @@ const PATHS: Record<string, string> = {
   23: SCROLL,
   52: 'M12 2l5.5 7L12 22 6.5 9z',
   MISC: SACK,
-  ROCK: 'M3 13l3.5-7L13 4l6 3 3 6-3 5.5L9 20z',
-  PAPER: SCROLL,
-  SCISSORS:
-    'M6.5 14.5a3.5 3.5 0 1 0 2.9 1.6L12 13.5l2.6 2.6a3.5 3.5 0 1 0 1.9-1.5L7 2l-1 4 4.2 5.7-2.1 2.1a3.5 3.5 0 0 0-1.6-.3zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm11 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM17 2l1 4-3.5 4.8-1.7-2.3z',
 };
 const TYPES: Record<number, string> = {
   41: 'WEAPONS',

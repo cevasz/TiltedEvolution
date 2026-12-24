@@ -3,7 +3,11 @@
     <p>{{ 'COMPONENT.DUEL.YOU' | transloco }}</p>
     <div class="hand" [class.beat]="beat">
       @if (ownMove !== null) {
-        <app-item-icon [icon]="moves[ownMove]"></app-item-icon>
+        <app-constellation
+          [shape]="moves[ownMove]"
+          [class.won]="result === 'WON'"
+          [class.lost]="result === 'LOST'"
+        ></app-constellation>
       }
     </div>
   </div>
@@ -12,7 +16,11 @@
     <p>{{ name }}</p>
     <div class="hand" [class.beat]="beat">
       @if (otherMove !== null) {
-        <app-item-icon [icon]="moves[otherMove]"></app-item-icon>
+        <app-constellation
+          [shape]="moves[otherMove]"
+          [class.won]="result === 'LOST'"
+          [class.lost]="result === 'WON'"
+        ></app-constellation>
       }
     </div>
   </div>
@@ -40,7 +48,7 @@
         [disabled]="ownMove !== null && !result"
         [class.chosen]="ownMove === i"
       >
-        <app-item-icon [icon]="move"></app-item-icon>
+        <app-constellation [shape]="move"></app-constellation>
         <span
           ><kbd>{{ i + 1 }}</kbd>
           {{ 'COMPONENT.DUEL.' + move | transloco }}</span

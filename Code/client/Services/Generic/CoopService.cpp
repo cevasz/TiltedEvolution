@@ -51,7 +51,11 @@ constexpr std::chrono::seconds cQuestionTime{20};
 constexpr std::chrono::seconds cGestureTime{6};
 
 // In the order of the UI's list
-constexpr const char* cGestures[]{"IdleWave", "IdleSilentBow", "IdleSalute", "IdleApplaud2", "IdleLaugh", "IdleDrink", "IdleComeThisWay", "IdleCiceroDance1"};
+constexpr const char* cGestures[]{"IdleWave", "IdleSilentBow", "IdleSalute", "IdleApplaud2", "IdleLaugh", "IdleDrink", "IdleComeThisWay", "IdleCiceroDance1",
+                                  // From here on nobody picks them: trading, losing and winning a round, and helping someone up
+                                  "IdleGive", "IdleSurrender", "IdleLaugh", "IdleWarmHandsCrouched"};
+constexpr uint32_t cPickedGestures = 8;
+constexpr uint32_t cHelpGesture = 11;
 
 // From powerof3's CommonLibSSE (RE/T/TESValueForm.h, RE/T/TESWeightForm.h)
 struct ValueForm
@@ -371,6 +375,14 @@ void CoopService::OnRevive(const NotifyRevive& acMessage) noexcept
 
     m_wasRevived |= acMessage.State == ReviveState::kDone;
 
+    if (Actor* pHelper = GetPlayerActor(acMessage.PlayerId))
+    {
+        if (acMessage.State == ReviveState::kHelping)
+            PlayGesture(pHelper, cHelpGesture);
+        else if (m_gestures.contains(pHelper->formID))
+            m_gestures[pHelper->formID] = {};
+    }
+
     auto pArguments = CefListValue::Create();
     pArguments->SetInt(0, static_cast<int>(acMessage.PlayerId));
     pArguments->SetInt(1, static_cast<int>(acMessage.State));
@@ -541,6 +553,9 @@ void CoopService::RunQuestion() noexcept
 void CoopService::PlayGesture(Actor* apActor, const uint32_t aGesture) noexcept
 {
     if (aGesture >= std::size(cGestures) || apActor->IsInCombat())
+        return;
+    // The player is looking at a menu or helping a friend, only the others see it
+    if (aGesture >= cPickedGestures && apActor == PlayerCharacter::Get())
         return;
 
     // Players would only see their own gesture from the outside

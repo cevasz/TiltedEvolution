@@ -10,6 +10,7 @@
   @for (topic of topics; track topic; let i = $index) {
     <button
       class="topic"
+      [style.animation-delay]="i * 45 + 'ms'"
       [class.selected]="i === selected"
       (mouseenter)="selected = i"
       (click)="choose(topic)"

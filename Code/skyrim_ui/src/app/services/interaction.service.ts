@@ -1,7 +1,12 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { BehaviorSubject, Subject, takeUntil } from 'rxjs';
-import { Interaction, Question } from '../models/interaction';
+import {
+  GESTURES,
+  Interaction,
+  Question,
+  REACTIONS,
+} from '../models/interaction';
 import { View } from '../models/view.enum';
 import { UiRepository } from '../store/ui.repository';
 import { ClientService } from './client.service';
@@ -16,6 +21,8 @@ const ANSWER_TIME = QUESTION_TIME + 3000;
 export interface Announcement {
   title: string;
   text?: string;
+  /** What the player and the friend rolled. */
+  dice?: [number, number];
 }
 
 /** What players do with each other after talking: trades, games, dice and gestures. */
@@ -133,6 +140,10 @@ export class InteractionService implements OnDestroy {
     this.client.interact(this.partnerId, Interaction.GESTURE, gesture);
   }
 
+  public react(reaction: (typeof REACTIONS)[number]): void {
+    this.gesture(GESTURES.length + REACTIONS.indexOf(reaction));
+  }
+
   public announce(key: string, params: object = {}, hasTitle = false): void {
     const translate = (k: string) =>
       this.transloco.translate(`COMPONENT.COOP_HUD.${k}`, params);
@@ -199,6 +210,9 @@ export class InteractionService implements OnDestroy {
     this.setQuestion(null);
     this.sound.play(Sound.Success);
     this.isTrading = kind === Interaction.ASK_TRADE;
+    if (this.isTrading) {
+      this.react('GIVE');
+    }
     this.ui.openView(this.isTrading ? View.STASH : View.DUEL);
   }
 
@@ -212,6 +226,13 @@ export class InteractionService implements OnDestroy {
 
   private showDice(playerId: number, own: number, other: number): void {
     const name = this.nameOf(playerId);
-    this.announce(own > other ? 'DICE_WON' : 'DICE_LOST', { name, own, other });
+    this.announcement$.next({
+      title: '',
+      text: this.transloco.translate(
+        `COMPONENT.COOP_HUD.${own > other ? 'DICE_WON' : 'DICE_LOST'}`,
+        { name, own, other },
+      ),
+      dice: [own, other],
+    });
   }
 }

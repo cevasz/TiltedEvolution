@@ -1,0 +1,20 @@
+<svg viewBox="0 0 100 100" aria-hidden="true">
+  @for (line of lines; track $index) {
+    <line
+      pathLength="1"
+      [attr.x1]="line.from[0]"
+      [attr.y1]="line.from[1]"
+      [attr.x2]="line.to[0]"
+      [attr.y2]="line.to[1]"
+      [style.animation-delay]="line.delay"
+    />
+  }
+  @for (star of stars; track $index) {
+    <g [style.transform]="star.at" [style.--fall]="star.fall">
+      <path
+        d="M0-5.2L1.1-1.1 5.2 0 1.1 1.1 0 5.2-1.1 1.1-5.2 0-1.1-1.1z"
+        [style.animation-delay]="star.delay"
+      />
+    </g>
+  }
+</svg>

@@ -32,7 +32,12 @@ interface Side {
   empty: string;
   items: StashItem[];
   selected: number;
+  /** Id of what just came over from the other side. */
+  fresh?: number;
 }
+
+// The first lists all come in while the panels open
+const OPENING_TIME = 600;
 
 /** Chest the party shares, kept by the server between sessions. Trades go through it too. */
 @Component({
@@ -61,6 +66,8 @@ export class StashComponent implements OnInit, OnDestroy {
   public active = this.sides[0];
   public filter: Filter = 'ALL';
   public refused = false;
+
+  private readonly openedAt = Date.now();
 
   @Output() public done = new EventEmitter<void>();
 
@@ -93,6 +100,7 @@ export class StashComponent implements OnInit, OnDestroy {
     this.filter = filter;
     this.sides.forEach(side => (side.selected = 0));
     this.fill();
+    this.sides.forEach(side => (side.fresh = undefined));
     this.sound.play(Sound.Focus);
   }
 
@@ -128,11 +136,25 @@ export class StashComponent implements OnInit, OnDestroy {
 
   private fill(): void {
     const [own, stored] = this.sides;
-    own.items = this.filtered(this.client.ownItemsChange.getValue());
-    stored.items = this.filtered(this.client.stashChange.getValue());
+    this.show(own, this.client.ownItemsChange.getValue());
+    this.show(stored, this.client.stashChange.getValue());
     this.sides.forEach(
       s => (s.selected = Math.max(0, Math.min(s.selected, s.items.length - 1))),
     );
+  }
+
+  private show(side: Side, all: StashItem[]): void {
+    const items = this.filtered(all);
+    // Not by id, own items move around in the inventory
+    const isSame = (a: StashItem, b: StashItem) =>
+      a.name === b.name && a.quality === b.quality;
+    const fresh = items.find(
+      i => i.count > (side.items.find(old => isSame(old, i))?.count ?? 0),
+    );
+    if (Date.now() - this.openedAt > OPENING_TIME) {
+      side.fresh = fresh?.id;
+    }
+    side.items = items;
   }
 
   private filtered(items: StashItem[]): StashItem[] {

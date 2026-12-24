@@ -23,6 +23,14 @@ p {
   // Letter spacing also comes after the last one
   margin-right: -0.14em;
   text-transform: uppercase;
+  animation: spread 900ms ease-out;
+}
+
+@keyframes spread {
+  from {
+    letter-spacing: 0.02em;
+    opacity: 0;
+  }
 }
 
 .rule {
@@ -30,7 +38,14 @@ p {
   width: 26rem;
   height: 1px;
   margin: 0.8rem auto;
-  background: linear-gradient(90deg, transparent, var(--bone), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bone) calc(50% - 1.1rem),
+    transparent 0 calc(50% + 1.1rem),
+    var(--bone) 0,
+    transparent
+  );
   animation: unfold 600ms ease-out;
 
   &::after {
@@ -38,11 +53,11 @@ p {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 0.5rem;
-    height: 0.5rem;
-    margin: -0.25rem;
-    background: var(--bone);
-    transform: rotate(45deg);
+    width: 2.2rem;
+    height: 1.2rem;
+    margin: -0.6rem -1.1rem;
+    background: url(../../../assets/images/separator/knot.svg) center / contain
+      no-repeat;
   }
 }
 
@@ -185,6 +200,17 @@ p {
   right: 0;
   top: 15vh;
   animation: announce 4.5s ease-in-out both;
+}
+
+app-die {
+  margin: 0 1.6rem;
+}
+
+// Once the dice have landed
+.late {
+  margin-top: 1rem;
+  font-size: 1.6rem;
+  animation: appear 400ms ease-out 1.2s backwards;
 }
 
 p.announcement {
