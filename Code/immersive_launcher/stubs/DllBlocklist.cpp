@@ -23,6 +23,7 @@ namespace stubs
         L"SpecialK64.dll",           // breaks rendering
         L"ReShade64_SpecialK64.dll", // same reason
         L"NvCamera64.dll",           // broken af nvidia stuff, blacklisted for now, needs fix later
+        L"EOSOVH-Win64-Shipping.dll", // Epic Games overlay, crashes in the AMD driver
        // L"atiuxp64.dll",
        // L"aticfx64.dll"
     };
