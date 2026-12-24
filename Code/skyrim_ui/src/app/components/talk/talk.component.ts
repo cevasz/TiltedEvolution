@@ -110,8 +110,14 @@ export class TalkComponent implements OnDestroy {
           this.choose(this.topics[this.selected]);
         }
         break;
-      default:
-        return;
+      default: {
+        // 1 to 9 pick a topic right away
+        const topic = this.topics[event.keyCode - 49];
+        if (!topic || this.asked$.getValue() !== null) {
+          return;
+        }
+        this.choose(topic);
+      }
     }
     event.stopPropagation();
     event.preventDefault();

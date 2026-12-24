@@ -16,7 +16,9 @@ uno se lleva su recompensa.
 
 ### Llegada: la carreta de Helgen
 - Cada uno escribe el código del otro. Se encuentran en el servidor que ambos alcancen y el viaje empieza solo.
-- Los dos van en la misma carreta, con una bolsa en la cabeza hasta que eligen aspecto y nombre.
+- Los dos van en la misma carreta, uno frente al otro. Quien entra después se sienta en su pantalla en el sitio en que
+  el otro lo ve, y vuelve al suyo para bajar.
+- Llevan una bolsa en la cabeza hasta que eligen aspecto y nombre.
 - Los subtítulos hablan en plural (español e inglés). Las voces son las originales, en singular.
 - Durante la introducción solo se sincronizan los jugadores: la escena la dirige cada juego.
 
@@ -49,11 +51,32 @@ uno se lleva su recompensa.
   lejos de trivial. Si os separáis, cada uno pelea con enemigos normales.
 - La dificultad por defecto es Adepto, la del juego.
 
+### Hablar entre jugadores (E)
+- E sobre el amigo abre una conversación como con cualquier personaje: intercambiar, piedra papel o tijera, dados y gestos.
+- Lo que necesita a los dos se pide: al otro le sale la solicitud (Y acepta, N rechaza, 20 segundos).
+- El intercambio abre a la vez el baúl compartido en las dos pantallas. Lo que nadie coge se queda en el baúl.
+- Ninguna jugada se enseña hasta que han elegido los dos.
+
 ### Introducción del mod
-Cinco avisos, cada uno una sola vez: viajar juntos, botín propio y enemigos (al terminar Helgen), y el rescate y el oro
-perdido la primera vez que ocurren.
+Cuatro avisos de una frase, cada uno una sola vez: hablar con el compañero, botín propio y enemigos (al terminar Helgen), y
+el oro perdido la primera vez que ocurre.
 
 ## Interfaz
+
+Cada situación tiene su forma, tomada de lo que ya funciona en el juego y en los mods que rehacen sus menús:
+
+| Situación | Forma | Referencia |
+|---|---|---|
+| Baúl e intercambio | Dos paneles, uno a cada lado, con categorías por icono y columnas; el mundo se ve en medio | SkyUI |
+| Hablar | Lista de temas a la derecha, sin ventana; teclas 1 a 9 | El diálogo del juego, Better Dialogue Controls |
+| Aviso importante (rescate) | Título centrado con filete, 4,5 segundos | «Misión completada» del juego |
+| Aviso menor y consejo | Una línea bajo la brújula | Avisos del juego |
+| Lugar al que volver (oro) | Marca en la brújula; la distancia, solo al mirarla | Compass Navigation Overhaul |
+| Cuenta atrás y progreso | La barra de salud del juego | HUD del juego |
+| Pregunta de un amigo | Dos teclas sobre el juego, sin quitar el control | QuickLoot |
+| Grupo, chat y ajustes (F2) | Panel lateral | Inventario del juego |
+
+La selección es una franja de luz entre dos filetes. Sin tarjetas, sin bordes de color a un lado y sin anillos de carga.
 
 | Uso | Color |
 |---|---|
@@ -61,7 +84,7 @@ perdido la primera vez que ocurren.
 | Bordes, hierro | `#3b4147` |
 | Texto, hueso | `#e6e0d0` |
 | Texto secundario, ceniza | `#a4a9ab` |
-| Selección, latón | `#c2a35c` |
+| Progreso y logros, latón | `#c2a35c` |
 | Amigos y encantamientos, escarcha | `#8fc3d6` |
 | Peligro, sangre | `#a3352c` |
 
@@ -81,7 +104,7 @@ este plan, hay que apartarlo para que el servidor escriba uno nuevo; si no, el o
 
 ## Pendiente
 
-- Reanimar con mando.
+- Reanimar y hablar con mando.
 - Más de un amigo en la carreta.
 - Compartir los objetos que se tiran al suelo.
 - Conservar el nombre propio de un objeto que pasa por el baúl.
