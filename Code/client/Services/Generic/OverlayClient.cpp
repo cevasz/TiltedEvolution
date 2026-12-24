@@ -57,6 +57,20 @@ bool OverlayClient::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefR
             const std::string endpoint = eventArgs->GetString(0).ToString() + ":" + std::to_string(eventArgs->GetInt(1));
             World::Get().GetRunner().Queue([endpoint]() { World::Get().GetSessionService().Meet(endpoint); });
         }
+        else if (eventName == "openStash")
+            World::Get().GetRunner().Queue([]() { World::Get().GetCoopService().OpenStash(); });
+        else if (eventName == "stashDeposit" || eventName == "stashWithdraw")
+        {
+            const bool cIsDeposit = eventName == "stashDeposit";
+            const int32_t cId = eventArgs->GetInt(0);
+            const int32_t cCount = eventArgs->GetInt(1);
+            World::Get().GetRunner().Queue(
+                [cIsDeposit, cId, cCount]()
+                {
+                    auto& coopService = World::Get().GetCoopService();
+                    cIsDeposit ? coopService.Deposit(cId, cCount) : coopService.Withdraw(cId, cCount);
+                });
+        }
         else if (eventName == "startJourney")
             World::Get().GetRunner().Queue([]() { World::Get().GetIntroService().StartJourney(); });
         else if (eventName == "uiReady")

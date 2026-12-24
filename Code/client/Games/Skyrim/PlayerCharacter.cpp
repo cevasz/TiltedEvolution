@@ -134,6 +134,12 @@ NiPoint3 PlayerCharacter::RespawnPlayer() noexcept
     return pos;
 }
 
+void PlayerCharacter::Revive() noexcept
+{
+    SetNoBleedoutRecovery(false);
+    ForceActorValue(ActorValueOwner::ForceMode::DAMAGE, ActorValueInfo::kHealth, GetActorPermanentValue(ActorValueInfo::kHealth) * 0.4f);
+}
+
 void PlayerCharacter::PayCrimeGoldToAllFactions() noexcept
 {
     // Yes, yes, this isn't great, but there's no "pay fines everywhere" function

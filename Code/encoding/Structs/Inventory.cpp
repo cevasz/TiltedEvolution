@@ -160,6 +160,27 @@ void Inventory::AddOrRemoveEntry(const Entry& acEntry) noexcept
     }
 }
 
+void Inventory::Loot(const Entry& acEntry) noexcept
+{
+    int32_t count = acEntry.Count;
+    for (const bool cIsExact : {true, false})
+    {
+        for (Entry& entry : Entries)
+        {
+            if (count <= 0)
+                break;
+            if (entry.BaseId != acEntry.BaseId || entry.Count <= 0 || (cIsExact && !entry.CanBeMerged(acEntry)))
+                continue;
+
+            const int32_t cTaken = std::min(count, entry.Count);
+            entry.Count -= cTaken;
+            count -= cTaken;
+        }
+    }
+
+    RemoveByFilter([](const Entry& acItem) { return acItem.Count == 0; });
+}
+
 void Inventory::UpdateEquipment(const Inventory& acNewInventory) noexcept
 {
     while (true)

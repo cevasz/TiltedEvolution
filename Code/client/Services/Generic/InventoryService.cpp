@@ -11,6 +11,7 @@
 #include <Messages/NotifyDrawWeapon.h>
 
 #include <Events/UpdateEvent.h>
+#include <Events/DisconnectedEvent.h>
 #include <Events/InventoryChangeEvent.h>
 #include <Events/EquipmentChangeEvent.h>
 
@@ -35,6 +36,7 @@ InventoryService::InventoryService(World& aWorld, entt::dispatcher& aDispatcher,
     , m_transport(aTransport)
 {
     m_updateConnection = m_dispatcher.sink<UpdateEvent>().connect<&InventoryService::OnUpdate>(this);
+    m_disconnectedConnection = m_dispatcher.sink<DisconnectedEvent>().connect<&InventoryService::OnDisconnected>(this);
     m_inventoryConnection = m_dispatcher.sink<InventoryChangeEvent>().connect<&InventoryService::OnInventoryChangeEvent>(this);
     m_equipmentConnection = m_dispatcher.sink<EquipmentChangeEvent>().connect<&InventoryService::OnEquipmentChangeEvent>(this);
     m_inventoryChangeConnection = m_dispatcher.sink<NotifyInventoryChanges>().connect<&InventoryService::OnNotifyInventoryChanges>(this);
@@ -59,10 +61,20 @@ void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEven
     if (iter == std::end(view))
         return;
 
+    const bool cIsPersonalLoot = World::Get().GetServerSettings().PersonalLoot;
+
     uint32_t serverId = 0;
     uint32_t ownershipEpoch = 0;
-    if (Cast<Actor>(TESForm::GetById(acEvent.FormId)))
+    if (Actor* pActor = Cast<Actor>(TESForm::GetById(acEvent.FormId)))
     {
+        // Everyone else still finds it on their copy of the corpse
+        if (cIsPersonalLoot && acEvent.IsPlayerTransfer && acEvent.FormId != 0x14 && pActor->IsDead())
+        {
+            if (const auto cServerId = Utils::GetServerId(*iter); cServerId && acEvent.Item.Count < 0)
+                m_lootedItems[*cServerId].push_back(acEvent.Item);
+            return;
+        }
+
         // The player's own changes to someone else's actor (looting, pickpocketing) are relayed to its owner
         const auto ownership = OwnershipSystem::GetOutgoingOwnership(m_world, *iter, acEvent.IsPlayerTransfer);
         if (!ownership)
@@ -74,6 +86,8 @@ void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEven
         serverId = ownership->ServerId;
         ownershipEpoch = ownership->OwnershipEpoch;
     }
+    else if (cIsPersonalLoot)
+        return;
     else
     {
         const std::optional<uint32_t> serverIdRes = Utils::GetServerId(*iter);
@@ -322,9 +336,32 @@ void InventoryService::ApplyRemoteInventory(World& aWorld, const entt::entity aE
     if (!pActor || !pActor->GetNiNode())
         return;
 
+    const Inventory cNewInventory = aWorld.ctx().at<InventoryService>().WithoutOwnLoot(aEntity, pActor->IsDead(), acInventory);
     const Inventory currentInventory = pActor->GetActorInventory();
-    if (currentInventory.Entries != acInventory.Entries || currentInventory.CurrentMagicEquipment != acInventory.CurrentMagicEquipment)
-        pActor->SetActorInventory(acInventory);
+    if (currentInventory.Entries != cNewInventory.Entries || currentInventory.CurrentMagicEquipment != cNewInventory.CurrentMagicEquipment)
+        pActor->SetActorInventory(cNewInventory);
+}
+
+Inventory InventoryService::WithoutOwnLoot(const entt::entity aEntity, const bool aIsDead, Inventory aInventory) noexcept
+{
+    const auto cServerId = Utils::GetServerId(aEntity);
+    const auto cLooted = cServerId ? m_lootedItems.find(*cServerId) : m_lootedItems.end();
+    if (cLooted == m_lootedItems.end())
+        return aInventory;
+
+    // It came back to life with new belongings
+    if (!aIsDead)
+    {
+        m_lootedItems.erase(cLooted);
+        return aInventory;
+    }
+
+    for (Inventory::Entry item : cLooted->second)
+    {
+        item.Count = -item.Count;
+        aInventory.Loot(item);
+    }
+    return aInventory;
 }
 
 void InventoryService::RunWeaponStateUpdates() noexcept

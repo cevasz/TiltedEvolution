@@ -4,6 +4,7 @@
 
 #include <Services/PlayerService.h>
 #include <Services/CharacterService.h>
+#include <Services/CampaignService.h>
 #include <GameServer.h>
 
 #include <Messages/ShiftGridCellRequest.h>
@@ -17,11 +18,15 @@
 #include <Messages/PlayerLevelRequest.h>
 #include <Messages/NotifyPlayerLevel.h>
 #include <Messages/NotifyPlayerCellChanged.h>
+#include <Messages/NotifyDowned.h>
+#include <Messages/NotifyRevive.h>
+#include <Messages/RequestDowned.h>
+#include <Messages/RequestRevive.h>
 
 #include <Setting.h>
 namespace
 {
-Console::Setting fGoldLossFactor{"Gameplay:fGoldLossFactor", "How much of their gold players lose on death, from 0 to 1 (e.g. 0.05 loses 5%, 0 loses nothing)", 0.0f};
+Console::Setting fGoldLossFactor{"Gameplay:fGoldLossFactor", "How much of their gold players lose on death, from 0 to 1 (e.g. 0.05 loses 5%, 0 loses nothing). They can go back for it", 0.1f};
 }
 
 PlayerService::PlayerService(World& aWorld, entt::dispatcher& aDispatcher) noexcept
@@ -31,6 +36,8 @@ PlayerService::PlayerService(World& aWorld, entt::dispatcher& aDispatcher) noexc
     , m_exteriorCellEnterConnection(aDispatcher.sink<PacketEvent<EnterExteriorCellRequest>>().connect<&PlayerService::HandleExteriorCellEnter>(this))
     , m_playerRespawnConnection(aDispatcher.sink<PacketEvent<PlayerRespawnRequest>>().connect<&PlayerService::OnPlayerRespawnRequest>(this))
     , m_playerLevelConnection(aDispatcher.sink<PacketEvent<PlayerLevelRequest>>().connect<&PlayerService::OnPlayerLevelRequest>(this))
+    , m_downedConnection(aDispatcher.sink<PacketEvent<RequestDowned>>().connect<&PlayerService::OnRequestDowned>(this))
+    , m_reviveConnection(aDispatcher.sink<PacketEvent<RequestRevive>>().connect<&PlayerService::OnRequestRevive>(this))
 {
 }
 
@@ -194,6 +201,9 @@ void PlayerService::OnPlayerRespawnRequest(const PacketEvent<PlayerRespawnReques
             notifyPlayerRespawn.GoldLost = goldToRemove;
 
             acMessage.pPlayer->Send(notifyPlayerRespawn);
+
+            if (goldToRemove > 0)
+                m_world.ctx().at<CampaignService>().Bury(acMessage.pPlayer, goldToRemove, acMessage.Packet.CellId, acMessage.Packet.WorldSpaceId, acMessage.Packet.Position);
         }
 
         // Let all other players in cell respawn this player, since the body state seems to be bugged otherwise
@@ -214,4 +224,29 @@ void PlayerService::OnPlayerLevelRequest(const PacketEvent<PlayerLevelRequest>& 
     notify.NewLevel = acMessage.Packet.NewLevel;
 
     GameServer::Get()->SendToPlayers(notify, acMessage.pPlayer);
+}
+
+void PlayerService::OnRequestDowned(const PacketEvent<RequestDowned>& acMessage) const noexcept
+{
+    const auto& cParty = acMessage.pPlayer->GetParty();
+    if (!cParty.JoinedPartyId)
+        return;
+
+    NotifyDowned notify{};
+    notify.PlayerId = acMessage.pPlayer->GetId();
+    notify.Seconds = acMessage.Packet.Seconds;
+
+    GameServer::Get()->SendToParty(notify, cParty, acMessage.GetSender());
+}
+
+void PlayerService::OnRequestRevive(const PacketEvent<RequestRevive>& acMessage) const noexcept
+{
+    const auto& cParty = acMessage.pPlayer->GetParty();
+    const Player* pDowned = m_world.GetPlayerManager().GetById(acMessage.Packet.PlayerId);
+    if (!pDowned || pDowned == acMessage.pPlayer || !cParty.JoinedPartyId || pDowned->GetParty().JoinedPartyId != cParty.JoinedPartyId)
+        return;
+
+    NotifyRevive notify{};
+    notify.PlayerId = acMessage.pPlayer->GetId();
+    pDowned->Send(notify);
 }

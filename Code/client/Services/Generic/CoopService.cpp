@@ -1,0 +1,473 @@
+#include <TiltedOnlinePCH.h>
+
+#include <Services/CoopService.h>
+
+#include <Services/OverlayService.h>
+#include <Services/TransportService.h>
+
+#include <Events/DisconnectedEvent.h>
+#include <Events/UpdateEvent.h>
+
+#include <Messages/NotifyDowned.h>
+#include <Messages/NotifyGrave.h>
+#include <Messages/NotifyRevive.h>
+#include <Messages/NotifyStash.h>
+#include <Messages/NotifyStashTransfer.h>
+#include <Messages/RequestDowned.h>
+#include <Messages/RequestGraveRecovery.h>
+#include <Messages/RequestRevive.h>
+#include <Messages/RequestStash.h>
+
+#include <BSGraphics/BSGraphicsRenderer.h>
+#include <Components.h>
+#include <Forms/TESObjectCELL.h>
+#include <Forms/TESWorldSpace.h>
+#include <OverlayApp.hpp>
+#include <PlayerCharacter.h>
+#include <World.h>
+
+#include <numbers>
+
+namespace
+{
+constexpr uint32_t cGoldId = 0xF;
+constexpr float cUnitsPerMeter = 70.f;
+// Enemies in the same fight, about two loaded cells
+constexpr float cFightDistance = 8000.f;
+constexpr float cReviveDistance = 250.f;
+constexpr double cReviveTime = 3.0;
+constexpr float cGraveDistance = 200.f;
+constexpr int cHelpKey = 'E';
+
+bool IsHelpKeyDown() noexcept
+{
+    return (GetAsyncKeyState(cHelpKey) & 0x8000) && BSGraphics::GetMainWindow()->IsForeground() && !World::Get().GetOverlayService().GetActive();
+}
+
+void Execute(const char* acpEvent, const CefRefPtr<CefListValue>& acArguments) noexcept
+{
+    if (const auto pOverlay = World::Get().GetOverlayService().GetOverlayApp())
+        pOverlay->ExecuteAsync(acpEvent, acArguments);
+}
+
+CefRefPtr<CefDictionaryValue> ToCef(const uint32_t aId, const char* acpName, const uint32_t aFormType, const Inventory::Entry& acItem) noexcept
+{
+    auto pItem = CefDictionaryValue::Create();
+    pItem->SetInt("id", static_cast<int>(aId));
+    pItem->SetString("name", acpName);
+    pItem->SetInt("type", static_cast<int>(aFormType));
+    pItem->SetInt("count", acItem.Count);
+    pItem->SetBool("enchanted", acItem.ExtraEnchantId != GameId{});
+    // Stored as a multiplier: 1.1 is Fine, 1.6 is Legendary
+    pItem->SetInt("quality", acItem.ExtraHealth > 1.f ? static_cast<int>(std::lround((acItem.ExtraHealth - 1.f) * 10.f)) : 0);
+    return pItem;
+}
+} // namespace
+
+CoopService::CoopService(World& aWorld, entt::dispatcher& aDispatcher, TransportService& aTransport) noexcept
+    : m_world(aWorld)
+    , m_transport(aTransport)
+{
+    m_updateConnection = aDispatcher.sink<UpdateEvent>().connect<&CoopService::OnUpdate>(this);
+    m_disconnectedConnection = aDispatcher.sink<DisconnectedEvent>().connect<&CoopService::OnDisconnected>(this);
+    m_stashConnection = aDispatcher.sink<NotifyStash>().connect<&CoopService::OnStash>(this);
+    m_stashTransferConnection = aDispatcher.sink<NotifyStashTransfer>().connect<&CoopService::OnStashTransfer>(this);
+    m_downedConnection = aDispatcher.sink<NotifyDowned>().connect<&CoopService::OnDowned>(this);
+    m_reviveConnection = aDispatcher.sink<NotifyRevive>().connect<&CoopService::OnRevive>(this);
+    m_graveConnection = aDispatcher.sink<NotifyGrave>().connect<&CoopService::OnGrave>(this);
+}
+
+void CoopService::OnUpdate(const UpdateEvent& acEvent) noexcept
+{
+    if (!m_transport.IsConnected())
+        return;
+
+    m_scalingTimer += acEvent.Delta;
+    if (m_scalingTimer >= 1.0)
+    {
+        m_scalingTimer = 0.0;
+        RunScaling();
+    }
+
+    RunRevive(acEvent.Delta);
+
+    m_graveTimer += acEvent.Delta;
+    if (m_graveTimer >= 0.25)
+    {
+        m_graveTimer = 0.0;
+        RunGrave();
+    }
+}
+
+void CoopService::OnDisconnected(const DisconnectedEvent&) noexcept
+{
+    // Rather an item twice than an item gone: the server may have taken it without being able to say so
+    for (const auto& [token, item] : m_deposits)
+        PlayerCharacter::Get()->AddOrRemoveItem(item);
+    m_deposits.clear();
+    m_ownItems.clear();
+
+    m_damageToEnemies = 1.f;
+    m_damageFromEnemies = 1.f;
+
+    m_downedPlayers.clear();
+    m_isHopeless = true;
+    ShowReviveProgress(0.f);
+
+    m_graveGold = 0;
+    m_isRecovering = false;
+}
+
+Vector<CoopService::Friend> CoopService::GetStandingFriends() const noexcept
+{
+    Vector<Friend> friends{};
+
+    const PlayerCharacter* pPlayer = PlayerCharacter::Get();
+    auto view = m_world.view<FormIdComponent, PlayerComponent, RemoteComponent>();
+    for (const auto entity : view)
+    {
+        const uint32_t cPlayerId = view.get<PlayerComponent>(entity).Id;
+        Actor* pActor = Cast<Actor>(TESForm::GetById(view.get<FormIdComponent>(entity).Id));
+        if (!pActor || !pActor->GetNiNode() || m_downedPlayers.contains(cPlayerId))
+            continue;
+
+        const float cDistance = glm::distance(glm::vec3(pActor->position), glm::vec3(pPlayer->position));
+        if (cDistance <= cFightDistance)
+            friends.push_back({cPlayerId, cDistance});
+    }
+
+    return friends;
+}
+
+float CoopService::GetDistanceTo(const uint32_t aPlayerId) const noexcept
+{
+    auto view = m_world.view<FormIdComponent, PlayerComponent, RemoteComponent>();
+    for (const auto entity : view)
+    {
+        if (view.get<PlayerComponent>(entity).Id != aPlayerId)
+            continue;
+
+        Actor* pActor = Cast<Actor>(TESForm::GetById(view.get<FormIdComponent>(entity).Id));
+        if (pActor && pActor->GetNiNode())
+            return glm::distance(glm::vec3(pActor->position), glm::vec3(PlayerCharacter::Get()->position));
+    }
+
+    return std::numeric_limits<float>::max();
+}
+
+void CoopService::RunScaling() noexcept
+{
+    const auto& cSettings = m_world.GetServerSettings();
+    const auto cFriends = static_cast<float>(GetStandingFriends().size());
+
+    m_damageToEnemies = 1.f / (1.f + cFriends * static_cast<float>(cSettings.EnemyToughness) / 100.f);
+    m_damageFromEnemies = 1.f + cFriends * static_cast<float>(cSettings.EnemyDamage) / 100.f;
+}
+
+void CoopService::OpenStash() noexcept
+{
+    if (!m_transport.IsConnected())
+        return;
+
+    SendOwnItems();
+    m_transport.Send(RequestStash());
+}
+
+void CoopService::SendOwnItems() noexcept
+{
+    auto pItems = CefListValue::Create();
+    m_ownItems.clear();
+
+    const auto& cModSystem = m_world.GetModSystem();
+    for (const auto& item : PlayerCharacter::Get()->GetInventory().Entries)
+    {
+        // Potions and the like made by the player only exist in their own game
+        if (item.Count <= 0 || item.IsQuestItem || item.IsWorn() || item.BaseId.ModId == std::numeric_limits<uint32_t>::max())
+            continue;
+
+        TESForm* pForm = TESForm::GetById(cModSystem.GetGameId(item.BaseId));
+        const char* pName = pForm ? pForm->GetName() : nullptr;
+        if (!pName || !*pName)
+            continue;
+
+        pItems->SetDictionary(m_ownItems.size(), ToCef(static_cast<uint32_t>(m_ownItems.size()), pName, static_cast<uint32_t>(pForm->formType), item));
+        m_ownItems.push_back(item);
+    }
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetList(0, pItems);
+    Execute("ownItems", pArguments);
+}
+
+void CoopService::Deposit(const uint32_t aIndex, const int32_t aCount) noexcept
+{
+    if (!m_transport.IsConnected() || aIndex >= m_ownItems.size() || aCount <= 0)
+        return;
+
+    RequestStash request{};
+    request.IsDeposit = true;
+    request.Token = m_nextToken++;
+    request.Item = m_ownItems[aIndex];
+    request.Item.Count = std::min(aCount, request.Item.Count);
+
+    if (const TESForm* pForm = TESForm::GetById(m_world.GetModSystem().GetGameId(request.Item.BaseId)))
+        request.Name = pForm->GetName();
+
+    // The list may be out of date, only what the player really gave up goes in
+    request.Item.Count = PlayerCharacter::Get()->TakeItem(request.Item);
+    if (request.Item.Count > 0)
+    {
+        m_deposits[request.Token] = request.Item;
+        if (!m_transport.Send(request))
+        {
+            PlayerCharacter::Get()->AddOrRemoveItem(request.Item);
+            m_deposits.erase(request.Token);
+        }
+    }
+
+    SendOwnItems();
+}
+
+void CoopService::Withdraw(const uint32_t aId, const int32_t aCount) noexcept
+{
+    if (!m_transport.IsConnected() || aId == 0 || aCount <= 0)
+        return;
+
+    RequestStash request{};
+    request.ItemId = aId;
+    request.Item.Count = aCount;
+    m_transport.Send(request);
+}
+
+void CoopService::OnStash(const NotifyStash& acMessage) const noexcept
+{
+    auto pItems = CefListValue::Create();
+    for (size_t i = 0; i < acMessage.Items.size(); ++i)
+    {
+        const StashItem& cItem = acMessage.Items[i];
+
+        // Prefer the name in the player's own language. Without the mod the item comes from, it has to stay there.
+        TESForm* pForm = TESForm::GetById(m_world.GetModSystem().GetGameId(cItem.Item.BaseId));
+        const char* pName = pForm ? pForm->GetName() : nullptr;
+
+        auto pItem = ToCef(cItem.Id, pName && *pName ? pName : cItem.Name.c_str(), pForm ? static_cast<uint32_t>(pForm->formType) : 0, cItem.Item);
+        pItem->SetString("owner", cItem.Owner.c_str());
+        pItem->SetBool("missing", !pForm);
+        pItems->SetDictionary(i, pItem);
+    }
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetList(0, pItems);
+    Execute("stash", pArguments);
+}
+
+void CoopService::OnStashTransfer(const NotifyStashTransfer& acMessage) noexcept
+{
+    m_deposits.erase(acMessage.Token);
+
+    if (acMessage.Item.Count > 0)
+        PlayerCharacter::Get()->AddOrRemoveItem(acMessage.Item);
+
+    if (!acMessage.IsAccepted)
+        Execute("stashRefused", CefListValue::Create());
+
+    SendOwnItems();
+}
+
+uint32_t CoopService::GoDown() noexcept
+{
+    m_isDown = true;
+    m_wasRevived = false;
+    m_isHopeless = false;
+    m_holdTime = 0.0;
+
+    const uint32_t cSeconds = m_world.GetServerSettings().ReviveSeconds;
+    if (!m_transport.IsConnected() || !m_world.GetPartyService().IsInParty() || cSeconds == 0 || GetStandingFriends().empty())
+        return 0;
+
+    RequestDowned request{};
+    request.Seconds = cSeconds;
+    m_transport.Send(request);
+
+    ShowDowned(m_transport.GetLocalPlayerId(), cSeconds);
+    return cSeconds;
+}
+
+void CoopService::GetUp() noexcept
+{
+    m_isDown = false;
+    ShowReviveProgress(0.f);
+    ShowDowned(m_transport.GetLocalPlayerId(), 0);
+
+    if (m_transport.IsConnected())
+        m_transport.Send(RequestDowned());
+}
+
+void CoopService::OnDowned(const NotifyDowned& acMessage) noexcept
+{
+    if (acMessage.Seconds == 0)
+        m_downedPlayers.erase(acMessage.PlayerId);
+    else
+        m_downedPlayers[acMessage.PlayerId] = std::chrono::steady_clock::now() + std::chrono::seconds(acMessage.Seconds);
+
+    ShowDowned(acMessage.PlayerId, acMessage.Seconds);
+}
+
+void CoopService::OnRevive(const NotifyRevive&) noexcept
+{
+    if (m_isDown)
+        m_wasRevived = true;
+}
+
+void CoopService::RunRevive(const double aDelta) noexcept
+{
+    const auto cNow = std::chrono::steady_clock::now();
+    // In case the message that they got up never came, because they left
+    for (auto it = m_downedPlayers.begin(); it != m_downedPlayers.end();)
+    {
+        if (cNow > it->second + 2s)
+        {
+            ShowDowned(it->first, 0);
+            it = m_downedPlayers.erase(it);
+        }
+        else
+            ++it;
+    }
+
+    if (m_isDown)
+    {
+        if (m_isHopeless)
+            return;
+
+        m_holdTime = IsHelpKeyDown() ? m_holdTime + aDelta : 0.0;
+        ShowReviveProgress(static_cast<float>(m_holdTime / cReviveTime));
+        m_isHopeless = m_holdTime >= cReviveTime || GetStandingFriends().empty();
+        return;
+    }
+
+    if (m_downedPlayers.empty())
+    {
+        m_holdTime = 0.0;
+        ShowReviveProgress(0.f);
+        return;
+    }
+
+    uint32_t closest = 0;
+    float closestDistance = cReviveDistance;
+    for (const auto& [playerId, until] : m_downedPlayers)
+    {
+        const float cDistance = GetDistanceTo(playerId);
+        if (cDistance <= closestDistance)
+        {
+            closest = playerId;
+            closestDistance = cDistance;
+        }
+    }
+
+    m_holdTime = closest != 0 && IsHelpKeyDown() ? m_holdTime + aDelta : 0.0;
+    ShowReviveProgress(static_cast<float>(m_holdTime / cReviveTime));
+
+    if (m_holdTime < cReviveTime)
+        return;
+
+    m_holdTime = 0.0;
+    ShowReviveProgress(0.f);
+
+    RequestRevive request{};
+    request.PlayerId = closest;
+    m_transport.Send(request);
+}
+
+void CoopService::ShowDowned(const uint32_t aPlayerId, const uint32_t aSeconds) const noexcept
+{
+    auto pArguments = CefListValue::Create();
+    pArguments->SetInt(0, static_cast<int>(aPlayerId));
+    pArguments->SetInt(1, static_cast<int>(aSeconds));
+    Execute("downed", pArguments);
+}
+
+void CoopService::ShowReviveProgress(const float aProgress) noexcept
+{
+    // The UI fills the ring by itself, it only has to know when that starts and stops
+    const float cProgress = aProgress > 0.f ? 1.f : 0.f;
+    if (cProgress == m_shownProgress)
+        return;
+    m_shownProgress = cProgress;
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetBool(0, cProgress > 0.f);
+    Execute("reviving", pArguments);
+}
+
+void CoopService::OnGrave(const NotifyGrave& acMessage) noexcept
+{
+    m_isRecovering = false;
+    m_graveGold = acMessage.Gold;
+    m_graveCell = acMessage.CellId;
+    m_graveWorldSpace = acMessage.WorldSpaceId;
+    m_gravePosition = acMessage.Position;
+    m_shownDistance = -2;
+
+    if (acMessage.Recovered > 0)
+    {
+        Inventory::Entry gold{};
+        if (m_world.GetModSystem().GetServerModId(cGoldId, gold.BaseId))
+        {
+            gold.Count = acMessage.Recovered;
+            PlayerCharacter::Get()->AddOrRemoveItem(gold);
+        }
+    }
+
+    String place{};
+    const auto& cModSystem = m_world.GetModSystem();
+    if (const auto* pWorldSpace = Cast<TESWorldSpace>(TESForm::GetById(cModSystem.GetGameId(m_graveWorldSpace))); m_graveWorldSpace && pWorldSpace)
+        place = pWorldSpace->GetName();
+    else if (const auto* pCell = Cast<TESObjectCELL>(TESForm::GetById(cModSystem.GetGameId(m_graveCell))))
+        place = pCell->GetName();
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetInt(0, m_graveGold);
+    pArguments->SetString(1, place.c_str());
+    pArguments->SetInt(2, acMessage.Recovered);
+    Execute("grave", pArguments);
+}
+
+void CoopService::RunGrave() noexcept
+{
+    if (m_graveGold <= 0 || m_isDown)
+        return;
+
+    PlayerCharacter* pPlayer = PlayerCharacter::Get();
+    const auto& cModSystem = m_world.GetModSystem();
+
+    const TESWorldSpace* pWorldSpace = pPlayer->GetWorldSpace();
+    const TESObjectCELL* pCell = pPlayer->GetParentCellEx();
+    const bool cIsSamePlace = m_graveWorldSpace ? pWorldSpace && pWorldSpace->formID == cModSystem.GetGameId(m_graveWorldSpace)
+                                                : !pWorldSpace && pCell && pCell->formID == cModSystem.GetGameId(m_graveCell);
+
+    int32_t distance = -1;
+    int32_t angle = 0;
+    if (cIsSamePlace)
+    {
+        const glm::vec3 cOffset = m_gravePosition - glm::vec3(pPlayer->position);
+        const float cLength = glm::length(cOffset);
+
+        if (cLength <= cGraveDistance && !m_isRecovering)
+            m_isRecovering = m_transport.Send(RequestGraveRecovery());
+
+        distance = static_cast<int32_t>(cLength / cUnitsPerMeter);
+        // Steps of 5 degrees, the UI doesn't have to redraw for less
+        const float cDegrees = (std::atan2(cOffset.x, cOffset.y) - pPlayer->rotation.z) * 180.f / std::numbers::pi_v<float>;
+        angle = static_cast<int32_t>(std::lround(cDegrees / 5.f)) * 5;
+    }
+
+    if (distance == m_shownDistance && angle == m_shownAngle)
+        return;
+    m_shownDistance = distance;
+    m_shownAngle = angle;
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetInt(0, distance);
+    pArguments->SetInt(1, angle);
+    Execute("graveDirection", pArguments);
+}

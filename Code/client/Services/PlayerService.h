@@ -59,6 +59,10 @@ private:
     TransportService& m_transport;
 
     std::chrono::steady_clock::time_point m_respawnDeadline;
+    bool m_isFading = false;
+    // The game needs a moment to leave the bleedout state after a friend helped
+    bool m_isGettingUp = false;
+    std::chrono::steady_clock::time_point m_getUpDeadline;
     int32_t m_serverDifficulty = 6;
     int32_t m_previousDifficulty = 6;
 

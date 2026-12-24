@@ -31,6 +31,13 @@
 #include <AI/AIProcess.h>
 #include <EquipManager.h>
 #include <Forms/TESRace.h>
+#include <Forms/TESWorldSpace.h>
+
+namespace
+{
+// From when there is no help to expect until the player respawns, spent fading to black
+constexpr std::chrono::seconds cGiveUpTime{5};
+} // namespace
 
 PlayerService::PlayerService(World& aWorld, entt::dispatcher& aDispatcher, TransportService& aTransport) noexcept
     : m_world(aWorld)
@@ -106,8 +113,7 @@ void PlayerService::OnNotifyPlayerRespawn(const NotifyPlayerRespawn& acMessage) 
 {
     PlayerCharacter::Get()->PayGold(acMessage.GoldLost);
 
-    std::string message = fmt::format("You died and lost {} gold.", acMessage.GoldLost);
-    Utils::ShowHudMessage(String(message));
+    // The UI tells where to get it back
 }
 
 void PlayerService::OnGridCellChangeEvent(const GridCellChangeEvent& acEvent) const noexcept
@@ -208,29 +214,75 @@ void PlayerService::RunRespawnUpdates() noexcept
         m_cachedPowerId = pPlayer->equippedShout ? pPlayer->equippedShout->formID : 0;
 
         s_startTimer = false;
+
+        if (m_isGettingUp)
+        {
+            m_isGettingUp = false;
+            // Going down the next time shouldn't pass by itself again
+            pPlayer->SetNoBleedoutRecovery(true);
+        }
         return;
     }
+
+    if (m_isGettingUp && std::chrono::steady_clock::now() < m_getUpDeadline)
+        return;
 
     if (!s_startTimer)
     {
         s_startTimer = true;
-        m_respawnDeadline = std::chrono::steady_clock::now() + 5s;
-        FadeOutGame(true, true, 3.0f, true, 2.0f);
+        m_respawnDeadline = std::chrono::steady_clock::now() + std::max(std::chrono::seconds(m_world.GetCoopService().GoDown()), cGiveUpTime);
+        m_isFading = false;
 
         // If a player dies not by its health reaching 0, getting it up from its bleedout state isn't possible
         // just by setting its health back to max. Therefore, put it to 0.
         if (pPlayer->GetActorValue(ActorValueInfo::kHealth) > 0.f)
             pPlayer->ForceActorValue(ActorValueOwner::ForceMode::DAMAGE, ActorValueInfo::kHealth, 0);
-
-        pPlayer->PayCrimeGoldToAllFactions();
     }
 
     const auto cNow = std::chrono::steady_clock::now();
-    if (cNow >= m_respawnDeadline)
-    {
-        pPlayer->RespawnPlayer();
+    auto& coopService = m_world.GetCoopService();
+    const bool cWasRevived = coopService.WasRevived();
 
-        m_transport.Send(PlayerRespawnRequest());
+    if (!cWasRevived && coopService.IsHopeless())
+        m_respawnDeadline = std::min(m_respawnDeadline, cNow + cGiveUpTime);
+
+    if (!cWasRevived && !m_isFading && cNow >= m_respawnDeadline - cGiveUpTime)
+    {
+        m_isFading = true;
+        FadeOutGame(true, true, 3.0f, true, 2.0f);
+    }
+
+    if (cWasRevived || cNow >= m_respawnDeadline)
+    {
+        coopService.GetUp();
+
+        if (cWasRevived)
+        {
+            pPlayer->Revive();
+            m_isGettingUp = true;
+            m_getUpDeadline = cNow + 4s;
+
+            PlayerCharacter::SetGodMode(true);
+            m_godmodeStart = true;
+            m_godmodeDeadline = cNow + 5s;
+
+            FadeOutGame(false, true, 0.5f, true, 0.f);
+        }
+        else
+        {
+            pPlayer->PayCrimeGoldToAllFactions();
+
+            PlayerRespawnRequest request{};
+            request.Position = pPlayer->position;
+            if (const TESWorldSpace* pWorldSpace = pPlayer->GetWorldSpace())
+                m_world.GetModSystem().GetServerModId(pWorldSpace->formID, request.WorldSpaceId);
+            if (const TESObjectCELL* pCell = pPlayer->GetParentCellEx())
+                m_world.GetModSystem().GetServerModId(pCell->formID, request.CellId);
+
+            pPlayer->RespawnPlayer();
+
+            m_transport.Send(request);
+        }
 
         s_startTimer = false;
 
@@ -245,8 +297,12 @@ void PlayerService::RunRespawnUpdates() noexcept
         if (pSpell)
             pEquipManager->EquipShout(pPlayer, pSpell);
 
-        m_knockdownDeadline = std::chrono::steady_clock::now() + 1500ms;
-        m_knockdownStart = true;
+        if (!cWasRevived)
+        {
+            m_isGettingUp = false;
+            m_knockdownDeadline = std::chrono::steady_clock::now() + 1500ms;
+            m_knockdownStart = true;
+        }
     }
 }
 

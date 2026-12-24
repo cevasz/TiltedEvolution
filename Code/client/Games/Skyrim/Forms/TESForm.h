@@ -5,16 +5,24 @@
 
 enum class FormType : uint8_t
 {
+    Scroll = 23,
     Armor = 26,
     Book = 27,
     Container = 28,
     Door = 29,
     Ingredient = 30,
+    Light = 31,
+    Misc = 32,
+    Apparatus = 33,
+    Tree = 38,
+    Flora = 39,
     Weapon = 41,
     Ammo = 42,
     Npc = 43,
     LeveledCharacter = 44,
+    Key = 45,
     Alchemy = 46,
+    SoulGem = 52,
     LeveledItem = 53,
     Character = 62,
     QuestItem = 77,
@@ -118,6 +126,28 @@ struct TESForm : BaseFormComponent
     bool IsDeleted() const noexcept { return (flags & DELETED) != 0; }
     bool IsStillLoading() const noexcept { return (flags & STILL_LOADING) != 0; }
     bool IsTemporary() const noexcept { return formID >= 0xFF000000; }
+    // Items lying around, and plants to harvest
+    bool IsPickedUpOnActivation() const noexcept
+    {
+        switch (formType)
+        {
+        case FormType::Scroll:
+        case FormType::Armor:
+        case FormType::Book:
+        case FormType::Ingredient:
+        case FormType::Light:
+        case FormType::Misc:
+        case FormType::Apparatus:
+        case FormType::Tree:
+        case FormType::Flora:
+        case FormType::Weapon:
+        case FormType::Ammo:
+        case FormType::Key:
+        case FormType::Alchemy:
+        case FormType::SoulGem: return true;
+        default: return false;
+        }
+    }
     bool IsConsumable() const noexcept { return formType == FormType::Ingredient || formType == FormType::Alchemy; }
 
     uintptr_t unk4;

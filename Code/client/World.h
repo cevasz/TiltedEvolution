@@ -4,6 +4,7 @@
 #include <Services/TransportService.h>
 #include <Services/IntroService.h>
 #include <Services/SessionService.h>
+#include <Services/CoopService.h>
 #include <Services/PartyService.h>
 #include <Services/CharacterService.h>
 #include <Services/OverlayService.h>
@@ -41,6 +42,9 @@ struct World : entt::registry
     const SessionService& GetSessionService() const noexcept { return ctx().at<const SessionService>(); }
     IntroService& GetIntroService() noexcept { return ctx().at<IntroService>(); }
     const IntroService& GetIntroService() const noexcept { return ctx().at<const IntroService>(); }
+
+    CoopService& GetCoopService() noexcept { return ctx().at<CoopService>(); }
+    const CoopService& GetCoopService() const noexcept { return ctx().at<const CoopService>(); }
 
     auto& GetDispatcher() noexcept { return m_dispatcher; }
 

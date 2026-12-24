@@ -870,6 +870,73 @@ void TESObjectREFR::SetInventoryRetainingQuestItems(Inventory& aCurrentInventory
     }
 }
 
+int32_t TESObjectREFR::TakeItem(const Inventory::Entry& acEntry) noexcept
+{
+    TESBoundObject* pObject = Cast<TESBoundObject>(TESForm::GetById(World::Get().GetModSystem().GetGameId(acEntry.BaseId)));
+    if (!pObject)
+        return 0;
+
+    const auto cCountAll = [&]
+    {
+        int32_t count = 0;
+        for (const auto& entry : GetInventory([pObject](TESForm& aForm) { return &aForm == pObject; }).Entries)
+        {
+            if (entry.CanBeMerged(acEntry))
+                count += entry.Count;
+        }
+        return count;
+    };
+
+    const int32_t cBefore = cCountAll();
+    int32_t left = std::min(acEntry.Count, cBefore);
+
+    if (!acEntry.ContainsExtraData())
+    {
+        if (left > 0)
+            RemoveItem(pObject, left, ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+    }
+    else
+    {
+        // Removing one of them changes the lists, so look again every time
+        while (left > 0)
+        {
+            ExtraDataList* pFound = nullptr;
+            int32_t count = 0;
+            for (auto pChange : *GetContainerChanges()->entries)
+            {
+                if (!pChange || pChange->form != pObject || !pChange->dataList)
+                    continue;
+
+                for (ExtraDataList* pExtraDataList : *pChange->dataList)
+                {
+                    if (!pExtraDataList || pFound)
+                        continue;
+
+                    Inventory::Entry entry{};
+                    entry.BaseId = acEntry.BaseId;
+                    entry.Count = 1;
+                    GetItemFromExtraData(entry, pExtraDataList);
+                    if (entry.CanBeMerged(acEntry))
+                    {
+                        pFound = pExtraDataList;
+                        count = std::min(left, entry.Count);
+                    }
+                }
+            }
+
+            if (!pFound || count <= 0)
+                break;
+
+            RemoveItem(pObject, count, ITEM_REMOVE_REASON::kRemove, pFound, nullptr);
+            left -= count;
+        }
+    }
+
+    UpdateItemList(nullptr);
+
+    return std::max(cBefore - cCountAll(), 0);
+}
+
 void TESObjectREFR::AddOrRemoveItem(const Inventory::Entry& arEntry, bool aIsSettingInventory) noexcept
 {
     ModSystem& modSystem = World::Get().GetModSystem();

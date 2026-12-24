@@ -1,16 +1,18 @@
 #pragma once
 
+#include <Structs/Inventory.h>
+
 struct World;
 struct TransportService;
 
 struct UpdateEvent;
+struct DisconnectedEvent;
 struct NotifyObjectInventoryChanges;
 struct NotifyInventoryChanges;
 struct InventoryChangeEvent;
 struct EquipmentChangeEvent;
 struct NotifyEquipmentChanges;
 struct NotifyInventorySnapshot;
-struct Inventory;
 struct Actor;
 
 /**
@@ -65,6 +67,12 @@ struct InventoryService
      * @brief Applies an equipment change relayed from an actor's owner.
      */
     static void ApplyEquipmentChange(Actor* apActor, const NotifyEquipmentChanges& acMessage) noexcept;
+    /**
+     * @brief With personal loot the server doesn't know what the player took from a corpse. Leaves that out of its inventory.
+     */
+    Inventory WithoutOwnLoot(entt::entity aEntity, bool aIsDead, Inventory aInventory) noexcept;
+
+    void OnDisconnected(const DisconnectedEvent&) noexcept { m_lootedItems.clear(); }
 
 private:
     /**
@@ -77,7 +85,11 @@ private:
     entt::dispatcher& m_dispatcher;
     TransportService& m_transport;
 
+    // What the player took from corpses, by server id
+    Map<uint32_t, Vector<Inventory::Entry>> m_lootedItems{};
+
     entt::scoped_connection m_updateConnection;
+    entt::scoped_connection m_disconnectedConnection;
     entt::scoped_connection m_inventoryConnection;
     entt::scoped_connection m_equipmentConnection;
     entt::scoped_connection m_inventoryChangeConnection;

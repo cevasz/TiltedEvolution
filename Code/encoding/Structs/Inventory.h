@@ -82,6 +82,8 @@ struct Inventory
 
     void RemoveByFilter(std::function<bool(const Entry&)> aFilter) noexcept;
     void AddOrRemoveEntry(const Entry& acEntry) noexcept;
+    // Takes items out even if some detail about them changed since, like whether they were worn
+    void Loot(const Entry& acEntry) noexcept;
     void UpdateEquipment(const Inventory& acNewInventory) noexcept;
     bool ContainsQuestItems() const noexcept;
 

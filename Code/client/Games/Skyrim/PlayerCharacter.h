@@ -115,6 +115,8 @@ struct PlayerCharacter : Actor
     float GetSkillExperience(Skills::Skill aSkill) const noexcept { return (*pSkills)->skills[aSkill].xp; }
 
     NiPoint3 RespawnPlayer() noexcept;
+    // Gets the player up from bleedout on the spot, with part of their health. Leaves bleedout recoverable
+    void Revive() noexcept;
 
     void PayCrimeGoldToAllFactions() noexcept;
 

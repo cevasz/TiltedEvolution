@@ -56,6 +56,10 @@ enum ClientOpcode : unsigned char
     kSetTimeCommandRequest,
     kRequestActionEvents,
     kRequestTimeSkip,
+    kRequestStash,
+    kRequestDowned,
+    kRequestRevive,
+    kRequestGraveRecovery,
     kClientOpcodeMax
 };
 
@@ -118,5 +122,10 @@ enum ServerOpcode : unsigned char
     kNotifySetTimeResult,
     kNotifyActionEvents,
     kNotifyTimeSkip,
+    kNotifyStash,
+    kNotifyStashTransfer,
+    kNotifyDowned,
+    kNotifyRevive,
+    kNotifyGrave,
     kServerOpcodeMax
 };

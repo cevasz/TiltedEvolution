@@ -214,6 +214,8 @@ struct TESObjectREFR : TESForm
     void SetInventory(const Inventory& acContainer) noexcept;
     void SetInventoryRetainingQuestItems(Inventory& aCurrentInventory, const Inventory& acSourceInventory) noexcept;
     void AddOrRemoveItem(const Inventory::Entry& arEntry, bool aIsSettingInventory = false) noexcept;
+    // Removes exactly these items, not others of the same kind. Returns how many were there to remove.
+    int32_t TakeItem(const Inventory::Entry& acEntry) noexcept;
     void UpdateItemList(TESForm* pUnkForm) noexcept;
 
     BSHandleRefObject handleRefObject;

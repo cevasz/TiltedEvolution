@@ -1,0 +1,108 @@
+#pragma once
+
+#include <Structs/GameId.h>
+#include <Structs/Inventory.h>
+#include <Structs/Vector3_NetQuantize.h>
+
+struct World;
+struct TransportService;
+struct UpdateEvent;
+struct DisconnectedEvent;
+struct NotifyStash;
+struct NotifyStashTransfer;
+struct NotifyDowned;
+struct NotifyRevive;
+struct NotifyGrave;
+
+/**
+ * @brief What makes playing together different from playing alone: the shared stash, helping each other up, going back
+ * for lost gold, and enemies that are a match for more than one player.
+ */
+struct CoopService
+{
+    CoopService(World& aWorld, entt::dispatcher& aDispatcher, TransportService& aTransport) noexcept;
+    ~CoopService() noexcept = default;
+
+    TP_NOCOPYMOVE(CoopService);
+
+    // Shared stash
+    void OpenStash() noexcept;
+    void Deposit(uint32_t aIndex, int32_t aCount) noexcept;
+    void Withdraw(uint32_t aId, int32_t aCount) noexcept;
+
+    // Tells the friends nearby that the player is down. Returns how long they have to help, 0 if nobody can.
+    uint32_t GoDown() noexcept;
+    void GetUp() noexcept;
+    [[nodiscard]] bool WasRevived() const noexcept { return m_wasRevived; }
+    // Nobody is left to help, or the player doesn't want to wait
+    [[nodiscard]] bool IsHopeless() const noexcept { return m_isHopeless; }
+
+    // Damage is scaled instead of health: health is saved with the game, and would stay that way without the friend.
+    // Can be called from any thread.
+    [[nodiscard]] float GetDamageToEnemies() const noexcept { return m_damageToEnemies; }
+    [[nodiscard]] float GetDamageFromEnemies() const noexcept { return m_damageFromEnemies; }
+
+protected:
+    void OnUpdate(const UpdateEvent& acEvent) noexcept;
+    void OnDisconnected(const DisconnectedEvent&) noexcept;
+    void OnStash(const NotifyStash& acMessage) const noexcept;
+    void OnStashTransfer(const NotifyStashTransfer& acMessage) noexcept;
+    void OnDowned(const NotifyDowned& acMessage) noexcept;
+    void OnRevive(const NotifyRevive& acMessage) noexcept;
+    void OnGrave(const NotifyGrave& acMessage) noexcept;
+
+private:
+    struct Friend
+    {
+        uint32_t PlayerId;
+        float Distance;
+    };
+
+    // The other players in the same place, not counting those who are down
+    [[nodiscard]] Vector<Friend> GetStandingFriends() const noexcept;
+    [[nodiscard]] float GetDistanceTo(uint32_t aPlayerId) const noexcept;
+
+    void RunScaling() noexcept;
+    void RunRevive(double aDelta) noexcept;
+    void RunGrave() noexcept;
+    void SendOwnItems() noexcept;
+    void ShowDowned(uint32_t aPlayerId, uint32_t aSeconds) const noexcept;
+    void ShowReviveProgress(float aProgress) noexcept;
+
+    World& m_world;
+    TransportService& m_transport;
+
+    std::atomic<float> m_damageToEnemies{1.f};
+    std::atomic<float> m_damageFromEnemies{1.f};
+    double m_scalingTimer = 0.0;
+
+    // What the stash window currently lists as the player's own
+    Vector<Inventory::Entry> m_ownItems{};
+    // Items on their way to the stash. They come back if the server never answers.
+    Map<uint32_t, Inventory::Entry> m_deposits{};
+    uint32_t m_nextToken = 1;
+
+    bool m_isDown = false;
+    bool m_wasRevived = false;
+    bool m_isHopeless = false;
+    Map<uint32_t, std::chrono::steady_clock::time_point> m_downedPlayers{};
+    double m_holdTime = 0.0;
+    float m_shownProgress = 0.f;
+
+    int32_t m_graveGold = 0;
+    GameId m_graveCell{};
+    GameId m_graveWorldSpace{};
+    glm::vec3 m_gravePosition{};
+    bool m_isRecovering = false;
+    double m_graveTimer = 0.0;
+    int32_t m_shownDistance = -2;
+    int32_t m_shownAngle = 0;
+
+    entt::scoped_connection m_updateConnection;
+    entt::scoped_connection m_disconnectedConnection;
+    entt::scoped_connection m_stashConnection;
+    entt::scoped_connection m_stashTransferConnection;
+    entt::scoped_connection m_downedConnection;
+    entt::scoped_connection m_reviveConnection;
+    entt::scoped_connection m_graveConnection;
+};

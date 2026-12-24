@@ -218,7 +218,8 @@ void ObjectService::OnAssignObjectsResponse(const AssignObjectsResponse& acMessa
             pObject->LockChange();
         }
 
-        if (pObject->baseForm->formType == FormType::Container)
+        // What a container still holds is up to each player with personal loot
+        if (pObject->baseForm->formType == FormType::Container && !World::Get().GetServerSettings().PersonalLoot)
         {
             Inventory currentInventory = pObject->GetInventory();
 
@@ -333,6 +334,10 @@ void ObjectService::OnActivateNotify(const NotifyActivate& acMessage) noexcept
             return;
         }
     }
+
+    // Others took their own, this one is still here for the local player
+    if (World::Get().GetServerSettings().PersonalLoot && pObject->baseForm->IsPickedUpOnActivation())
+        return;
 
     // unsure if these flags are the best, but these are passed with the papyrus Activate fn
     // might be an idea to have the client send the flags through NotifyActivate

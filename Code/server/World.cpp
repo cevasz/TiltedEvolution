@@ -15,6 +15,7 @@
 #include <Services/WeatherService.h>
 #include <Services/ScriptService.h>
 #include <Services/MapService.h>
+#include <Services/CampaignService.h>
 
 #include <es_loader/ESLoader.h>
 
@@ -45,6 +46,8 @@ World::World()
     {
         ctx().emplace<ModsComponent>().AddServerMod(it);
     }
+
+    ctx().emplace<CampaignService>(*this, m_dispatcher);
 
     // late initialize the ScriptService to ensure all components are valid
     m_pScriptService = TiltedPhoques::MakeUnique<ScriptService>(*this, m_dispatcher);

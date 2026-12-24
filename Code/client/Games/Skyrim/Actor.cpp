@@ -959,6 +959,16 @@ bool TP_MAKE_THISCALL(HookDamageActor, Actor, float aDamage, Actor* apHitter, bo
     if (apHitter)
         World::Get().GetRunner().Trigger(HitEvent(apHitter->formID, apThis->formID));
 
+    // Enemies are a match for everyone who's there, not just for one player
+    if (apHitter)
+    {
+        const auto& cCoopService = World::Get().GetCoopService();
+        if (apHitter->GetExtension()->IsLocalPlayer() && !apThis->GetExtension()->IsPlayer())
+            aDamage *= cCoopService.GetDamageToEnemies();
+        else if (apThis->GetExtension()->IsLocalPlayer() && !apHitter->GetExtension()->IsPlayer())
+            aDamage *= cCoopService.GetDamageFromEnemies();
+    }
+
     float realDamage = GameplayFormulas::CalculateRealDamage(apThis, aDamage, aKillMove);
 
     float currentHealth = apThis->GetActorValue(ActorValueInfo::kHealth);

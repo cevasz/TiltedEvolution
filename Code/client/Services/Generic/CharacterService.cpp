@@ -152,8 +152,9 @@ void CharacterService::ReconcileActorData(
     if (aApplyInventory)
     {
         const Inventory currentInventory = apActor->GetActorInventory();
-        if (currentInventory.Entries != acActorData.InitialInventory.Entries || currentInventory.CurrentMagicEquipment != acActorData.InitialInventory.CurrentMagicEquipment)
-            apActor->SetActorInventory(acActorData.InitialInventory);
+        const Inventory cNewInventory = m_world.ctx().at<InventoryService>().WithoutOwnLoot(aEntity, acActorData.IsDead, acActorData.InitialInventory);
+        if (currentInventory.Entries != cNewInventory.Entries || currentInventory.CurrentMagicEquipment != cNewInventory.CurrentMagicEquipment)
+            apActor->SetActorInventory(cNewInventory);
     }
 
     if (apActor->IsDead() != acActorData.IsDead)
@@ -2028,7 +2029,7 @@ void CharacterService::RunRemoteUpdates() noexcept
 
         // By now, the actor has materialized in the world and is ready for further setup
 
-        pActor->SetActorInventory(waitingFor3D.SpawnRequest.InventoryContent);
+        pActor->SetActorInventory(m_world.ctx().at<InventoryService>().WithoutOwnLoot(entity, waitingFor3D.SpawnRequest.IsDead, waitingFor3D.SpawnRequest.InventoryContent));
         pActor->SetFactions(waitingFor3D.SpawnRequest.FactionsContent);
 
         const auto& inventoryEntries = waitingFor3D.SpawnRequest.InventoryContent.Entries;

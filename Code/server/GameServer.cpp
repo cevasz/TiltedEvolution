@@ -33,7 +33,11 @@ Console::Setting bAnnounceServer{"LiveServices:bAnnounceServer", "Whether to lis
 
 // Gameplay
 // TODO: to make this easier for users, use game names for difficulty instead of int
-Console::Setting uDifficulty{"Gameplay:uDifficulty", "Difficulty for all players: 0 Novice, 1 Apprentice, 2 Adept, 3 Expert, 4 Master, 5 Legendary", 4u};
+Console::Setting uDifficulty{"Gameplay:uDifficulty", "Difficulty for all players: 0 Novice, 1 Apprentice, 2 Adept, 3 Expert, 4 Master, 5 Legendary", 2u};
+Console::Setting uEnemyToughness{"Gameplay:uEnemyToughness", "How much less damage enemies take for each player nearby after the first, in percent (60 means they last 1.6 times as long against two players)", 60u};
+Console::Setting uEnemyDamage{"Gameplay:uEnemyDamage", "How much more damage enemies do for each player nearby after the first, in percent", 15u};
+Console::Setting bPersonalLoot{"Gameplay:bPersonalLoot", "Every player gets their own loot from containers, corpses and the ground. Use the shared stash to trade", true};
+Console::Setting uReviveSeconds{"Gameplay:uReviveSeconds", "How many seconds friends have to help a downed player up. 0 disables reviving", 25u};
 Console::Setting bEnableGreetings{"Gameplay:bEnableGreetings", "Enables NPC greetings (disabled by default since they can be spammy with dialogue sync)", false};
 Console::Setting bEnablePvp{"Gameplay:bEnablePvp", "Enables pvp", false};
 Console::Setting bSyncPlayerHomes{"Gameplay:bSyncPlayerHomes", "Sync chests and displays in player homes and other NoResetZones", false};
@@ -152,6 +156,10 @@ ServerSettings GetSettings()
     settings.SyncPlayerCalendar = bSyncPlayerCalendar;
     settings.AutoPartyJoin = bAutoPartyJoin;
     settings.ConsoleCommandsAllowed = bAllowConsoleCommands;
+    settings.PersonalLoot = bPersonalLoot;
+    settings.EnemyToughness = std::min(uEnemyToughness.value_as<uint32_t>(), 1000u);
+    settings.EnemyDamage = std::min(uEnemyDamage.value_as<uint32_t>(), 1000u);
+    settings.ReviveSeconds = std::min(uReviveSeconds.value_as<uint32_t>(), 300u);
     return settings;
 }
 
