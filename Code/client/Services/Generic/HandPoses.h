@@ -29,3 +29,8 @@ inline const HandBone cHandBones[]{
     {"NPC R Finger41 [RF41]", {{0.6756f, 0.7373f, 0.0000f, 0.0000f}, {0.9986f, 0.0523f, 0.0000f, 0.0000f}, {0.6756f, 0.7373f, 0.0000f, 0.0000f}}},
     {"NPC R Finger42 [RF42]", {{0.8870f, 0.4617f, 0.0000f, 0.0000f}, {0.9994f, 0.0349f, 0.0000f, 0.0000f}, {0.8870f, 0.4617f, 0.0000f, 0.0000f}}},
 };
+
+// An arm held out to somebody straight ahead, thumb up. The upper arm is relative to the actor instead of its chest.
+constexpr float cReachBend = 0.3491f;
+inline const glm::quat cReachArm{0.3792f, -0.4242f, 0.6785f, 0.4647f};
+inline const glm::quat cReachHand{0.1045f, 0.0000f, 0.0000f, 0.9945f};

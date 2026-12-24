@@ -71,40 +71,22 @@ p {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 17vh;
+  top: 64vh;
+
+  // Its lines come and go, the rest stays in place
+  &.own {
+    top: 48vh;
+  }
 }
 
 .hint {
-  color: #c9c4b6;
+  color: #c0c6c8;
 }
 
-// The same bar the game has for health, which empties towards its middle
-.bar {
-  position: relative;
-  width: 21rem;
-  height: 1.2rem;
-  margin: 0.8rem auto;
-  background: url(../../../assets/images/group/healthbar.svg) center / contain
-    no-repeat;
-
-  > div {
-    position: absolute;
-    inset: 26% 6%;
-    background: linear-gradient(#d0584a, #7d1f18);
-    transition: transform 1s linear;
-  }
-
-  &.help > div {
-    background: linear-gradient(#e9d08e, #94712c);
-    // As long as the game wants the key held, see CoopService
-    animation: fill 3s linear;
-  }
-}
-
-@keyframes fill {
-  from {
-    transform: scaleX(0);
-  }
+.friends {
+  display: flex;
+  justify-content: center;
+  gap: 3rem;
 }
 
 // Sight fades from the edges while down, and comes back along with a friend
@@ -116,12 +98,8 @@ p {
     rgba(25, 4, 3, 0.15) 25%,
     rgba(15, 2, 2, 0.92)
   );
-  transition: opacity 3s ease-in;
+  transition: opacity 160ms linear;
   animation: appear 1.2s ease-out;
-
-  &.receding {
-    opacity: 0.25;
-  }
 }
 
 .dawn {
@@ -129,8 +107,8 @@ p {
   inset: 0;
   background: radial-gradient(
     ellipse at bottom,
-    rgba(255, 233, 180, 0.6),
-    rgba(255, 233, 180, 0.12) 60%,
+    rgba(205, 230, 242, 0.6),
+    rgba(205, 230, 242, 0.12) 60%,
     transparent
   );
   animation: dawn 1.6s ease-out forwards;
@@ -183,7 +161,7 @@ p {
     display: block;
     width: 2.2vh;
     margin: 0 auto;
-    fill: #e2c67e;
+    fill: #dfe8ec;
     filter: drop-shadow(0 0 2px #000);
   }
 

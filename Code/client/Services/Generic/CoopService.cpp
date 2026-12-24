@@ -43,6 +43,10 @@ constexpr float cUnitsPerMeter = 70.f;
 constexpr float cFightDistance = 8000.f;
 constexpr float cReviveDistance = 250.f;
 constexpr double cReviveTime = 3.0;
+// When the one who is down also holds the key
+constexpr double cTogetherSpeed = 2.0;
+// How much later than expected help can come before it counts as gone
+constexpr double cHelpDelay = 1.5;
 constexpr float cGraveDistance = 200.f;
 // Long enough to be back on their feet, for who fell right where they come back
 constexpr std::chrono::seconds cGraveDelay{6};
@@ -53,9 +57,10 @@ constexpr std::chrono::seconds cQuestionTime{20};
 constexpr std::chrono::seconds cGestureTime{6};
 
 // In the order of the UI's list
-constexpr const char* cGestures[]{"IdleWave", "IdleSilentBow", "IdleSalute", "IdleApplaud2", "IdleLaugh", "IdleDrink", "IdleComeThisWay", "IdleCiceroDance1",
-                                  // From here on nobody picks them: trading, losing and winning a round, and helping someone up
-                                  "IdleGive", "IdleSurrender", "IdleLaugh", "IdleWarmHandsCrouched"};
+constexpr const char* cGestures[]{
+    "IdleWave", "IdleSilentBow", "IdleSalute", "IdleApplaud2", "IdleLaugh", "IdleDrink", "IdleComeThisWay", "IdleCiceroDance1",
+    // From here on nobody picks them: trading, losing and winning a round, and helping someone up
+    "IdleGive", "IdleSurrender", "IdleLaugh", "IdleWarmHandsCrouched"};
 // After those come the moves of rock, paper, scissors
 constexpr uint32_t cPickedGestures = 8;
 constexpr uint32_t cHelpGesture = 11;
@@ -163,8 +168,11 @@ void CoopService::OnDisconnected(const DisconnectedEvent&) noexcept
     m_downedPlayers.clear();
     m_isHopeless = true;
     m_helpedPlayer = 0;
+    m_isHandTaken = false;
+    m_helper = 0;
+    m_isReaching = false;
     m_questionEnd = {};
-    ShowReviveProgress(0.f);
+    ShowReviveProgress(0.0, false);
 
     m_graveGold = 0;
     m_isRecovering = false;
@@ -338,6 +346,8 @@ uint32_t CoopService::GoDown() noexcept
     m_wasRevived = false;
     m_isHopeless = false;
     m_holdTime = 0.0;
+    m_helper = 0;
+    m_isKeyUsed = true;
 
     const uint32_t cSeconds = m_world.GetServerSettings().ReviveSeconds;
     if (!m_transport.IsConnected() || !m_world.GetPartyService().IsInParty() || cSeconds == 0 || GetStandingFriends().empty())
@@ -353,8 +363,11 @@ uint32_t CoopService::GoDown() noexcept
 
 void CoopService::GetUp() noexcept
 {
+    TakeHand(false);
     m_isDown = false;
-    ShowReviveProgress(0.f);
+    m_holdTime = 0.0;
+    m_helper = 0;
+    ShowReviveProgress(0.0, false);
     ShowDowned(m_transport.GetLocalPlayerId(), 0);
 
     if (m_transport.IsConnected())
@@ -373,8 +386,29 @@ void CoopService::OnDowned(const NotifyDowned& acMessage) noexcept
 
 void CoopService::OnRevive(const NotifyRevive& acMessage) noexcept
 {
-    if (!m_isDown)
+    if (!m_isDown || acMessage.State == ReviveState::kReaching)
+    {
+        if (acMessage.PlayerId == m_helpedPlayer)
+        {
+            m_isHandTaken = acMessage.State == ReviveState::kReaching;
+            ReachForEachOther(m_helpedPlayer, m_isHandTaken);
+        }
         return;
+    }
+
+    if (acMessage.State == ReviveState::kHelping)
+    {
+        TakeHand(false);
+        m_helper = acMessage.PlayerId;
+        m_holdTime = 0.0;
+        m_isKeyUsed = true;
+    }
+    else if (acMessage.State == ReviveState::kStopped && acMessage.PlayerId == m_helper)
+    {
+        TakeHand(false);
+        m_helper = 0;
+        m_holdTime = 0.0;
+    }
 
     m_wasRevived |= acMessage.State == ReviveState::kDone;
 
@@ -401,7 +435,43 @@ void CoopService::HelpUp(const uint32_t aPlayerId) noexcept
     request.PlayerId = aPlayerId ? aPlayerId : m_helpedPlayer;
     request.State = aPlayerId ? ReviveState::kHelping : ReviveState::kStopped;
     m_transport.Send(request);
+
+    if (m_isHandTaken)
+        ReachForEachOther(m_helpedPlayer, false);
+    m_isHandTaken = false;
     m_helpedPlayer = aPlayerId;
+}
+
+void CoopService::TakeHand(const bool aIsReaching) noexcept
+{
+    if (aIsReaching == m_isReaching || m_helper == 0)
+        return;
+
+    m_isReaching = aIsReaching;
+    RequestRevive request{};
+    request.PlayerId = m_helper;
+    request.State = aIsReaching ? ReviveState::kReaching : ReviveState::kStopped;
+    m_transport.Send(request);
+    ReachForEachOther(m_helper, aIsReaching);
+}
+
+void CoopService::ReachForEachOther(const uint32_t aPlayerId, const bool aIsReaching) const noexcept
+{
+    Actor* pOther = GetPlayerActor(aPlayerId);
+    if (!pOther)
+        return;
+
+    Actor* pPlayer = PlayerCharacter::Get();
+    if (aIsReaching)
+    {
+        HandMoves::ReachFor(pPlayer, pOther);
+        HandMoves::ReachFor(pOther, pPlayer);
+    }
+    else
+    {
+        HandMoves::LetGo(pPlayer);
+        HandMoves::LetGo(pOther);
+    }
 }
 
 void CoopService::RunRevive(const double aDelta) noexcept
@@ -422,11 +492,26 @@ void CoopService::RunRevive(const double aDelta) noexcept
     if (m_isDown)
     {
         HelpUp(0);
+        const bool cIsHolding = IsKeyDown(cHelpKey);
+        if (m_helper != 0)
+        {
+            TakeHand(cIsHolding);
+            m_holdTime += aDelta * (m_isReaching ? cTogetherSpeed : 1.0);
+            ShowReviveProgress(m_holdTime / cReviveTime, m_isReaching);
+            if (m_holdTime > cReviveTime + cHelpDelay * cTogetherSpeed)
+            {
+                TakeHand(false);
+                m_helper = 0;
+                m_holdTime = 0.0;
+            }
+            return;
+        }
         if (m_isHopeless)
             return;
 
-        m_holdTime = IsKeyDown(cHelpKey) ? m_holdTime + aDelta : 0.0;
-        ShowReviveProgress(static_cast<float>(m_holdTime / cReviveTime));
+        m_isKeyUsed &= cIsHolding;
+        m_holdTime = cIsHolding && !m_isKeyUsed ? m_holdTime + aDelta : 0.0;
+        ShowReviveProgress(m_holdTime / cReviveTime, false);
         m_isHopeless = m_holdTime >= cReviveTime || GetStandingFriends().empty();
         return;
     }
@@ -435,7 +520,7 @@ void CoopService::RunRevive(const double aDelta) noexcept
     {
         HelpUp(0);
         m_holdTime = 0.0;
-        ShowReviveProgress(0.f);
+        ShowReviveProgress(0.0, false);
         return;
     }
 
@@ -451,20 +536,22 @@ void CoopService::RunRevive(const double aDelta) noexcept
         }
     }
 
-    m_holdTime = closest != 0 && IsKeyDown(cHelpKey) ? m_holdTime + aDelta : 0.0;
+    m_holdTime = closest != 0 && IsKeyDown(cHelpKey) ? m_holdTime + aDelta * (m_isHandTaken ? cTogetherSpeed : 1.0) : 0.0;
     HelpUp(m_holdTime > 0.0 ? closest : 0);
-    ShowReviveProgress(static_cast<float>(m_holdTime / cReviveTime));
+    ShowReviveProgress(m_holdTime / cReviveTime, m_isHandTaken);
 
     if (m_holdTime < cReviveTime)
         return;
 
     m_holdTime = 0.0;
-    ShowReviveProgress(0.f);
+    ShowReviveProgress(0.0, false);
 
     RequestRevive request{};
     request.PlayerId = closest;
     request.State = ReviveState::kDone;
     m_transport.Send(request);
+    ReachForEachOther(closest, false);
+    m_isHandTaken = false;
     m_helpedPlayer = 0;
 
     // They get up in a moment, holding the key for longer doesn't start over
@@ -608,16 +695,18 @@ void CoopService::ShowDowned(const uint32_t aPlayerId, const uint32_t aSeconds) 
     Execute("downed", pArguments);
 }
 
-void CoopService::ShowReviveProgress(const float aProgress) noexcept
+void CoopService::ShowReviveProgress(const double aProgress, const bool aIsTogether) noexcept
 {
-    // The UI fills the bar by itself, it only has to know when that starts and stops
-    const float cProgress = aProgress > 0.f ? 1.f : 0.f;
-    if (cProgress == m_shownProgress)
+    // In small steps that the UI smooths out, instead of one each frame. Only zero is none at all.
+    constexpr int cStep = 5;
+    const int cPercent = aProgress > 0.0 ? std::clamp(static_cast<int>(aProgress * 100.0) / cStep * cStep, 1, 100) : 0;
+    if (m_shownProgress == std::pair(cPercent, aIsTogether))
         return;
-    m_shownProgress = cProgress;
+    m_shownProgress = {cPercent, aIsTogether};
 
     auto pArguments = CefListValue::Create();
-    pArguments->SetBool(0, cProgress > 0.f);
+    pArguments->SetInt(0, cPercent);
+    pArguments->SetBool(1, aIsTogether);
     Execute("reviving", pArguments);
 }
 

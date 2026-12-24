@@ -22,7 +22,7 @@
     margin-left: 0.3rem;
     font-size: 1.6rem;
     letter-spacing: 0.06em;
-    color: var(--brass);
+    color: var(--silver);
   }
 }
 
@@ -36,13 +36,13 @@
 .primary {
   padding: 0.7rem 2rem;
   font-size: 1.4rem;
-  color: var(--brass);
-  border: 1px solid var(--brass);
+  color: var(--silver);
+  border: 1px solid var(--silver);
 
   &:hover:not([disabled]),
   &:focus-visible {
     color: var(--slate);
-    background: var(--brass);
+    background: var(--silver);
   }
 }
 

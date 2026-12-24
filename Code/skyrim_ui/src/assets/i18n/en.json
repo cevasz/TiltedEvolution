@@ -206,10 +206,12 @@
       "WAIT_FOR_HELP": "Your companion can still help you up",
       "HOLD_TO_GIVE_UP": "Hold to give up",
       "GIVING_UP": "You are giving up",
-      "HELPED_BY": "{{name}} is helping you up",
+      "HELPED_BY": "{{name}} holds out a hand to you",
+      "HOLD_TO_TAKE_HAND": "Hold to take it",
+      "TOGETHER": "Up we go, together!",
       "FRIEND_FELL": "{{name}} has fallen",
       "HOLD_TO_HELP": "Hold beside them to help them up",
-      "HELPING": "Helping {{name}} up",
+      "HELPING": "You hold out a hand to {{name}}",
       "RISEN": {
         "TITLE": "Back on your feet",
         "TEXT": "{{name}} helped you up"

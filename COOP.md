@@ -38,7 +38,7 @@ uno se lleva su recompensa.
 
 ### Caer y levantar (`Gameplay:uReviveSeconds`, 25)
 - Con un amigo en pie en el grupo, quien cae resiste esos segundos.
-- El amigo se acerca y mantiene E durante 3 segundos. El caído vuelve con el 40 % de la vida y 5 segundos de tregua.
+- El amigo se acerca y mantiene E durante 3 segundos. Si el caído también la mantiene, se agarran de la mano y va el doble de rápido. El caído vuelve con el 40 % de la vida y 5 segundos de tregua.
 - Si nadie queda en pie no hay espera inútil.
 
 ### Oro perdido (`Gameplay:fGoldLossFactor`, 0.1)
@@ -72,7 +72,7 @@ Cada situación tiene su forma, tomada de lo que ya funciona en el juego y en lo
 | Aviso importante (rescate) | Título centrado con filete, 4,5 segundos | «Misión completada» del juego |
 | Aviso menor y consejo | Una línea bajo la brújula | Avisos del juego |
 | Lugar al que volver (oro) | Marca en la brújula; la distancia, solo al mirarla | Compass Navigation Overhaul |
-| Cuenta atrás y progreso | La barra de salud del juego | HUD del juego |
+| Cuenta atrás y progreso | Un guerrero de estrellas que se apaga con el tiempo y se pone en pie con la ayuda | HUD del juego |
 | Pregunta de un amigo | Dos teclas sobre el juego, sin quitar el control | QuickLoot |
 | Grupo, chat y ajustes (F2) | Panel lateral | Inventario del juego |
 
@@ -84,7 +84,7 @@ La selección es una franja de luz entre dos filetes. Sin tarjetas, sin bordes d
 | Bordes, hierro | `#3b4147` |
 | Texto, hueso | `#e6e0d0` |
 | Texto secundario, ceniza | `#a4a9ab` |
-| Progreso y logros, latón | `#c2a35c` |
+| Logros, plata | `#d3dde2` |
 | Amigos y encantamientos, escarcha | `#8fc3d6` |
 | Peligro, sangre | `#a3352c` |
 
@@ -113,5 +113,5 @@ este plan, hay que apartarlo para que el servidor escriba uno nuevo; si no, el o
 
 - Las constelaciones del menú de habilidades son el dibujo propio del mod: piedra, papel, tijera y los dados. Se trazan estrella a estrella; la figura vencida se apaga y sus estrellas caen.
 - Teclas, filetes y rombos copian los del propio juego. Las animaciones solo responden a algo que ha pasado: abrir un panel, recibir un objeto, levantarse.
-- Los personajes también actúan, y lo ve el compañero: tienden la mano al intercambiar, se rinden o se ríen al acabar la ronda, y se agachan a levantar al caído.
+- Los personajes también actúan, y lo ve el compañero: tienden la mano al intercambiar, se rinden o se ríen al acabar la ronda, y se agachan a levantar al caído. Cuando este acepta la ayuda, los dos extienden el brazo hacia el otro.
 - Piedra, papel o tijera se juega con la mano: tres sacudidas del puño y la figura. El juego no trae esa animación, así que el mod mueve los huesos del brazo derecho (`HandMoves`), con poses calculadas a partir de su esqueleto.

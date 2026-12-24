@@ -27,7 +27,7 @@
     }
     &.dialogue {
       .app-chat-message {
-        color: var(--brass);
+        color: var(--silver);
       }
     }
     &.party {
@@ -37,7 +37,7 @@
     }
     &.local {
       .app-chat-message {
-        color: #d9cf9a;
+        color: #b9cdd6;
       }
     }
   }
@@ -48,7 +48,7 @@
 }
 
 .app-chat-message {
-  color: #c9c4b6;
+  color: #c0c6c8;
   user-select: text;
 }
 

@@ -18,7 +18,7 @@ section {
   width: min(42rem, 46vw);
   padding: 3.5vh 0 0;
   background: rgba(0, 0, 0, 0.72);
-  border: double rgba(230, 224, 208, 0.45);
+  border: double rgba(228, 231, 231, 0.45);
   border-width: 0 5px 0 0;
   animation: open 240ms ease-out;
   --from: -4rem;
@@ -44,7 +44,7 @@ section {
 @keyframes arrive {
   from {
     color: #fff;
-    background-color: rgba(194, 163, 92, 0.55);
+    background-color: rgba(143, 195, 214, 0.55);
   }
 }
 
@@ -88,7 +88,7 @@ h1 {
   padding: 0.55rem 1.6rem;
   font-size: 1.25rem;
   text-align: left;
-  color: #cfcabd;
+  color: #c9cfd1;
 
   > :nth-child(n + 4) {
     text-align: right;
@@ -117,7 +117,7 @@ h1 {
   padding-bottom: 0.7rem;
   font-size: 1.05rem;
   color: var(--ash);
-  border-bottom: 1px solid rgba(230, 224, 208, 0.35);
+  border-bottom: 1px solid rgba(228, 231, 231, 0.35);
 }
 
 .list {
@@ -170,7 +170,7 @@ footer {
   padding: 0 1.6rem;
   font-size: 1.15rem;
   background: rgba(0, 0, 0, 0.85);
-  border-top: 5px double rgba(230, 224, 208, 0.45);
+  border-top: 5px double rgba(228, 231, 231, 0.45);
 
   p {
     margin: 0 auto 0 0;

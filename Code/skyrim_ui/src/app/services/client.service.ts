@@ -94,7 +94,10 @@ export class ClientService implements OnDestroy {
   public downedChange = new Subject<Downed>();
 
   /** Whether the player is helping someone up right now. */
-  public revivingChange = new BehaviorSubject(false);
+  public revivingChange = new BehaviorSubject({
+    percent: 0,
+    isTogether: false,
+  });
 
   /** A friend stopped (0), started (1) or finished (2) helping the player up. */
   public helpedChange = new Subject<{ playerId: number; state: number }>();
@@ -241,8 +244,8 @@ export class ClientService implements OnDestroy {
     skyrimtogether.on('downed', (playerId, seconds) =>
       this.zone.run(() => this.downedChange.next({ playerId, seconds })),
     );
-    skyrimtogether.on('reviving', state =>
-      this.zone.run(() => this.revivingChange.next(state)),
+    skyrimtogether.on('reviving', (percent, isTogether) =>
+      this.zone.run(() => this.revivingChange.next({ percent, isTogether })),
     );
     skyrimtogether.on('helped', (playerId, state) =>
       this.zone.run(() => this.helpedChange.next({ playerId, state })),

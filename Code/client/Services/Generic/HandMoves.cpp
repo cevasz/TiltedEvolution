@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstring>
 #include <mutex>
 #include <numbers>
@@ -28,6 +29,12 @@ constexpr float cEnd = 3.2f;
 constexpr float cBlend = 0.2f;
 constexpr float cOpenTime = 0.12f;
 constexpr float cShake = 0.45f;
+
+// In case nobody says when to stop. Helping somebody up takes less.
+constexpr float cReachEnd = 5.f;
+// How far an arm reaches to its own side and across the body
+constexpr float cReachOut = 1.3f;
+constexpr float cReachAcross = 0.7f;
 
 constexpr size_t cBoneCount = std::size(cHandBones);
 
@@ -57,6 +64,9 @@ struct Playing
 {
     uint32_t Move;
     Clock::time_point Start;
+    float End;
+    bool IsReaching;
+    glm::quat Arm; // Only when reaching, relative to the actor
     uint32_t Forearm;
     std::array<uint32_t, cBoneCount> Bones;
 };
@@ -99,15 +109,48 @@ void Turn(BoneTree* apTree, const uint32_t aBone, const glm::quat& acRotation, c
     SetRotation(local, glm::mat3_cast(glm::slerp(glm::quat_cast(GetRotation(local)), acRotation, aWeight)));
 }
 
+// Negative, that is how the game's rows turn into a rotation around X
+glm::quat Bend(const float aAngle) noexcept
+{
+    return glm::quat(glm::cos(-aAngle / 2.f), glm::sin(-aAngle / 2.f), 0.f, 0.f);
+}
+
+const NiTransform& GetWorld(const Bone& acBone) noexcept
+{
+    return acBone.pNode ? acBone.pNode->world : acBone.world;
+}
+
+void Reach(BoneTree* apTree, const Playing& acPlaying, const float aWeight) noexcept
+{
+    const uint32_t cArm = acPlaying.Bones[0];
+    if (cArm >= apTree->boneCount || apTree->pBones[cArm].parent < 0)
+        return;
+
+    // Whatever the chest is doing, those who are down hang their head
+    const glm::mat3 cChest = GetRotation(GetWorld(apTree->pBones[apTree->pBones[cArm].parent]));
+    const glm::mat3 cArmRotation = glm::transpose(cChest) * GetRotation(apTree->world) * glm::mat3_cast(acPlaying.Arm);
+
+    Turn(apTree, cArm, glm::quat_cast(cArmRotation), aWeight);
+    Turn(apTree, acPlaying.Forearm, Bend(cReachBend), aWeight);
+    Turn(apTree, acPlaying.Bones[1], cReachHand, aWeight);
+    // The open hand
+    for (size_t i = 2; i < cBoneCount; ++i)
+        Turn(apTree, acPlaying.Bones[i], cHandBones[i].Moves[1], aWeight);
+}
+
 void Pose(BoneTree* apTree, const Playing& acPlaying, const float aTime) noexcept
 {
-    const float cWeight = glm::smoothstep(0.f, 1.f, glm::min(aTime, cEnd - aTime) / cBlend);
+    const float cWeight = glm::smoothstep(0.f, 1.f, glm::min(aTime, acPlaying.End - aTime) / cBlend);
+    if (acPlaying.IsReaching)
+    {
+        Reach(apTree, acPlaying, cWeight);
+        return;
+    }
+
     const float cOpen = glm::clamp((aTime - cReveal) / cOpenTime, 0.f, 1.f);
     const float cRaise = aTime < cReveal ? cShake * glm::abs(glm::sin(std::numbers::pi_v<float> * aTime / cBeat)) : 0.f;
 
-    // Negative, that is how the game's rows turn into a rotation around X
-    const float cElbow = -(cElbowBend + cRaise) / 2.f;
-    Turn(apTree, acPlaying.Forearm, glm::quat(glm::cos(cElbow), glm::sin(cElbow), 0.f, 0.f), cWeight);
+    Turn(apTree, acPlaying.Forearm, Bend(cElbowBend + cRaise), cWeight);
 
     for (size_t i = 0; i < cBoneCount; ++i)
         Turn(apTree, acPlaying.Bones[i], glm::slerp(cHandBones[i].Moves[0], cHandBones[i].Moves[acPlaying.Move], cOpen), cWeight);
@@ -127,7 +170,7 @@ void PoseIfPlaying(BoneTree* apTree) noexcept
             return;
 
         time = std::chrono::duration<float>(Clock::now() - it->second.Start).count();
-        if (time >= cEnd)
+        if (time >= it->second.End)
         {
             s_playing.erase(it);
             s_isAnyPlaying = !s_playing.empty();
@@ -184,13 +227,9 @@ uint32_t FindBone(const BoneTree* apTree, const char* apName) noexcept
         ++i;
     return i;
 }
-} // namespace
 
-void HandMoves::Play(Actor* apActor, const uint32_t aMove) noexcept
+void Start(Actor* apActor, Playing aPlaying) noexcept
 {
-    if (aMove >= cCount)
-        return;
-
     BoneTree* pTree = GetTree(apActor);
     if (!pTree || !Hook(pTree))
     {
@@ -198,11 +237,36 @@ void HandMoves::Play(Actor* apActor, const uint32_t aMove) noexcept
         return;
     }
 
-    Playing playing{aMove, Clock::now(), FindBone(pTree, "NPC R Forearm [RLar]")};
+    aPlaying.Start = Clock::now();
+    aPlaying.Forearm = FindBone(pTree, "NPC R Forearm [RLar]");
     for (size_t i = 0; i < cBoneCount; ++i)
-        playing.Bones[i] = FindBone(pTree, cHandBones[i].pName);
+        aPlaying.Bones[i] = FindBone(pTree, cHandBones[i].pName);
 
     std::scoped_lock lock(s_lock);
-    s_playing[pTree] = playing;
+    s_playing[pTree] = aPlaying;
     s_isAnyPlaying = true;
+}
+} // namespace
+
+void HandMoves::Play(Actor* apActor, const uint32_t aMove) noexcept
+{
+    if (aMove < cCount)
+        Start(apActor, {.Move = aMove, .End = cEnd});
+}
+
+void HandMoves::ReachFor(Actor* apActor, const Actor* apOther) noexcept
+{
+    // Actors turn clockwise, and look along Y
+    const float cAngle = std::atan2(apOther->position.x - apActor->position.x, apOther->position.y - apActor->position.y) - apActor->rotation.z;
+    const float cTurn = glm::clamp(std::remainder(cAngle, 2.f * std::numbers::pi_v<float>), -cReachAcross, cReachOut);
+    Start(apActor, {.End = cReachEnd, .IsReaching = true, .Arm = glm::angleAxis(-cTurn, glm::vec3(0.f, 0.f, 1.f)) * cReachArm});
+}
+
+void HandMoves::LetGo(Actor* apActor) noexcept
+{
+    const BoneTree* pTree = GetTree(apActor);
+    std::scoped_lock lock(s_lock);
+    const auto it = s_playing.find(pTree);
+    if (it != s_playing.end() && it->second.IsReaching)
+        it->second.End = glm::min(it->second.End, std::chrono::duration<float>(Clock::now() - it->second.Start).count() + cBlend);
 }

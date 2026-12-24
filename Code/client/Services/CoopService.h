@@ -88,10 +88,12 @@ private:
     void RunQuestion() noexcept;
     void RunGestures() noexcept;
     void HelpUp(uint32_t aPlayerId) noexcept;
+    void TakeHand(bool aIsReaching) noexcept;
+    void ReachForEachOther(uint32_t aPlayerId, bool aIsReaching) const noexcept;
     void PlayGesture(Actor* apActor, uint32_t aGesture) noexcept;
     void SendOwnItems() noexcept;
     void ShowDowned(uint32_t aPlayerId, uint32_t aSeconds) const noexcept;
-    void ShowReviveProgress(float aProgress) noexcept;
+    void ShowReviveProgress(double aProgress, bool aIsTogether) noexcept;
 
     World& m_world;
     TransportService& m_transport;
@@ -112,9 +114,15 @@ private:
     bool m_isHopeless = false;
     Map<uint32_t, std::chrono::steady_clock::time_point> m_downedPlayers{};
     double m_holdTime = 0.0;
-    float m_shownProgress = 0.f;
-    // Who sees that this player is helping them up
+    std::pair<int, bool> m_shownProgress{};
+    // Who sees that this player is helping them up, and whether they took the hand
     uint32_t m_helpedPlayer = 0;
+    bool m_isHandTaken = false;
+    // The other way around, while this player is down
+    uint32_t m_helper = 0;
+    bool m_isReaching = false;
+    // Still holding the key from taking a hand, that isn't giving up
+    bool m_isKeyUsed = false;
 
     // A friend asked something that can still be answered until then
     std::chrono::steady_clock::time_point m_questionEnd{};

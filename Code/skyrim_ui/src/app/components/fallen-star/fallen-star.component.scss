@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  width: 16rem;
+  margin: 0 auto 0.6rem;
+  color: var(--frost);
+  transition: filter 400ms;
+}
+
+svg {
+  display: block;
+  overflow: visible;
+}
+
+// CoopService tells how far it is in steps this long
+g,
+.faint,
+.drawn {
+  transition: all 160ms linear;
+}
+
+.faint,
+.drawn {
+  fill: none;
+  stroke: currentColor;
+}
+
+.faint {
+  stroke-width: 0.6;
+  stroke-opacity: 0.3;
+}
+
+.drawn {
+  stroke-width: 1.4;
+  stroke-dasharray: 1;
+}
+
+.star {
+  fill: #fff;
+  stroke: currentColor;
+  stroke-width: 0.5;
+  transform: scale(0.75);
+  transition:
+    transform 700ms ease-out,
+    opacity 700ms;
+
+  &.out {
+    opacity: 0.35;
+    transform: scale(0.25);
+  }
+}
+
+:host(.together) {
+  color: #fff;
+  filter: drop-shadow(0 0 0.5rem var(--frost));
+
+  .drawn {
+    stroke-width: 2;
+  }
+}

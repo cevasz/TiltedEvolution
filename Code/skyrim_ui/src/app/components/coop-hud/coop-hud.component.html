@@ -1,53 +1,62 @@
 @if (own) {
-  <div class="dusk" [class.receding]="helper"></div>
-  <div class="fallen" role="status">
+  <div class="dusk" [style.opacity]="helper ? 1 - 0.75 * help : null"></div>
+  <div class="fallen own" role="status">
     <p class="headline">{{ 'COMPONENT.COOP_HUD.YOU_FELL' | transloco }}</p>
     <div class="rule"></div>
+    <app-fallen-star
+      [life]="(own.seconds / own.total) * (helper ? 1 : 1 - help)"
+      [help]="helper ? help : 0"
+      [isTogether]="isTogether"
+    ></app-fallen-star>
     @if (helper) {
       <p>
-        {{ 'COMPONENT.COOP_HUD.HELPED_BY' | transloco: { name: helper } }}
+        {{
+          'COMPONENT.COOP_HUD.' + (isTogether ? 'TOGETHER' : 'HELPED_BY')
+            | transloco: { name: helper }
+        }}
       </p>
-      <ng-container *ngTemplateOutlet="helpBar"></ng-container>
-    } @else if (reviving$ | async) {
+      @if (!isTogether) {
+        <p class="hint">
+          <kbd>E</kbd>{{ 'COMPONENT.COOP_HUD.HOLD_TO_TAKE_HAND' | transloco }}
+        </p>
+      }
+    } @else if (help) {
       <p>{{ 'COMPONENT.COOP_HUD.GIVING_UP' | transloco }}</p>
-      <ng-container *ngTemplateOutlet="helpBar"></ng-container>
     } @else {
       <p>{{ 'COMPONENT.COOP_HUD.WAIT_FOR_HELP' | transloco }}</p>
-      <ng-container
-        *ngTemplateOutlet="timeBar; context: { $implicit: own }"
-      ></ng-container>
       <p class="hint">
         <kbd>E</kbd>{{ 'COMPONENT.COOP_HUD.HOLD_TO_GIVE_UP' | transloco }}
       </p>
     }
   </div>
-} @else if (reviving$ | async) {
-  <div class="fallen" role="status">
-    <p>
-      {{
-        'COMPONENT.COOP_HUD.HELPING'
-          | transloco
-            : { name: friends.length === 1 ? nameOf(friends[0].playerId) : '' }
-      }}
-    </p>
-    <ng-container *ngTemplateOutlet="helpBar"></ng-container>
-  </div>
 } @else if (friends.length) {
   <div class="fallen" role="status">
-    @for (friend of friends; track friend.playerId) {
-      <p>
-        {{
-          'COMPONENT.COOP_HUD.FRIEND_FELL'
-            | transloco: { name: nameOf(friend.playerId) }
-        }}
+    <div class="friends">
+      @for (friend of friends; track friend.playerId) {
+        <div>
+          <app-fallen-star
+            [life]="friend.seconds / friend.total"
+            [help]="friends.length === 1 ? help : 0"
+            [isTogether]="isTogether"
+          ></app-fallen-star>
+          <p>
+            {{
+              'COMPONENT.COOP_HUD.' +
+                (!help || friends.length > 1
+                  ? 'FRIEND_FELL'
+                  : isTogether
+                    ? 'TOGETHER'
+                    : 'HELPING') | transloco: { name: nameOf(friend.playerId) }
+            }}
+          </p>
+        </div>
+      }
+    </div>
+    @if (!help) {
+      <p class="hint">
+        <kbd>E</kbd>{{ 'COMPONENT.COOP_HUD.HOLD_TO_HELP' | transloco }}
       </p>
-      <ng-container
-        *ngTemplateOutlet="timeBar; context: { $implicit: friend }"
-      ></ng-container>
     }
-    <p class="hint">
-      <kbd>E</kbd>{{ 'COMPONENT.COOP_HUD.HOLD_TO_HELP' | transloco }}
-    </p>
   </div>
 } @else if (question$ | async; as question) {
   <div class="fallen question" role="alertdialog">
@@ -114,15 +123,3 @@
     {{ 'COMPONENT.COOP_HUD.TIP.' + tip | transloco }}
   </p>
 }
-
-<ng-template #timeBar let-fallen>
-  <div class="bar">
-    <div
-      [style.transform]="'scaleX(' + fallen.seconds / fallen.total + ')'"
-    ></div>
-  </div>
-</ng-template>
-
-<ng-template #helpBar>
-  <div class="bar help"><div></div></div>
-</ng-template>

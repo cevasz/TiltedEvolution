@@ -39,7 +39,6 @@ interface Fallen extends Downed {
 })
 export class CoopHudComponent implements OnInit {
   readonly Interaction = Interaction;
-  readonly reviving$ = this.client.revivingChange.asObservable();
   readonly active$ = this.client.activationStateChange.asObservable();
   readonly question$ = this.interactions.question$;
   /** While the player is down. */
@@ -47,6 +46,10 @@ export class CoopHudComponent implements OnInit {
   public friends: Fallen[] = [];
   /** Who is helping the player up. */
   public helper = '';
+  /** How far the player is with helping, being helped or giving up, from 0 to 1. */
+  public help = 0;
+  /** Both hold on to each other. */
+  public isTogether = false;
   /** Plays once each time a friend gets the player back up. */
   public isRising = false;
   public marker: { x: string; distance: number | null } | null = null;
@@ -75,6 +78,12 @@ export class CoopHudComponent implements OnInit {
     this.client.helpedChange
       .pipe(takeUntil(this.destroy$))
       .subscribe(({ playerId, state }) => this.onHelped(playerId, state));
+    this.client.revivingChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(({ percent, isTogether }) => {
+        this.help = percent / 100;
+        this.isTogether = isTogether;
+      });
     this.client.helpedUpChange
       .pipe(takeUntil(this.destroy$))
       .subscribe(id =>
@@ -146,7 +155,7 @@ export class CoopHudComponent implements OnInit {
 
   private countDown(): void {
     const tick = (f: Fallen) => ({ ...f, seconds: f.seconds - 1 });
-    // The game decides when time is up, the bar just stays empty until then
+    // The game decides when time is up, the last star just stays out until then
     if (this.own?.seconds > 0) {
       this.own = tick(this.own);
     }

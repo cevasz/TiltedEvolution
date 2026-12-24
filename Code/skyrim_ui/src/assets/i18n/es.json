@@ -200,10 +200,12 @@
       "WAIT_FOR_HELP": "Tu compañero aún puede levantarte",
       "HOLD_TO_GIVE_UP": "Mantener para rendirse",
       "GIVING_UP": "Te rindes",
-      "HELPED_BY": "{{name}} te está levantando",
+      "HELPED_BY": "{{name}} te tiende la mano",
+      "HOLD_TO_TAKE_HAND": "Mantener para agarrarla",
+      "TOGETHER": "¡Arriba, codo con codo!",
       "FRIEND_FELL": "{{name}} ha caído",
       "HOLD_TO_HELP": "Mantener a su lado para levantarle",
-      "HELPING": "Levantando a {{name}}",
+      "HELPING": "Tiendes la mano a {{name}}",
       "RISEN": {
         "TITLE": "De nuevo en pie",
         "TEXT": "{{name}} te ha levantado"

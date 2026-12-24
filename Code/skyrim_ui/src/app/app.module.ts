@@ -40,6 +40,7 @@ import { StashComponent } from './components/stash/stash.component';
 import { TalkComponent } from './components/talk/talk.component';
 import { DuelComponent } from './components/duel/duel.component';
 import { ItemIconComponent } from './components/item-icon/item-icon.component';
+import { FallenStarComponent } from './components/fallen-star/fallen-star.component';
 import { ConstellationComponent } from './components/constellation/constellation.component';
 import { DieComponent } from './components/die/die.component';
 import { ToggleComponent } from './components/toggle/toggle.component';
@@ -75,6 +76,7 @@ import { TranslocoRootModule } from './transloco-root.module';
     GroupComponent,
     ItemIconComponent,
     ConstellationComponent,
+    FallenStarComponent,
     DieComponent,
     LoadingComponent,
     NotificationPopupComponent,

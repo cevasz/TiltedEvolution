@@ -1,0 +1,21 @@
+<svg viewBox="-10 -12 120 116" aria-hidden="true">
+  @for (line of lines; track $index) {
+    <path class="faint" [style.d]="'path(\'' + path($index) + '\')'" />
+    <path
+      class="drawn"
+      pathLength="1"
+      [style.d]="'path(\'' + path($index) + '\')'"
+      [style.stroke-dashoffset]="1 - drawn($index)"
+      [style.opacity]="drawn($index) > 0 ? 1 : 0"
+    />
+  }
+  @for (star of stars; track $index) {
+    <g [style.transform]="place($index)">
+      <path
+        class="star"
+        [class.out]="!isLit($index)"
+        d="M0-5.2L1.1-1.1 5.2 0 1.1 1.1 0 5.2-1.1 1.1-5.2 0-1.1-1.1z"
+      />
+    </g>
+  }
+</svg>

@@ -243,7 +243,11 @@ interface SkyrimTogether {
     callback: (playerId: number, seconds: number) => void,
   ): void;
 
-  on(event: 'reviving' | 'answer', callback: (state: boolean) => void): void;
+  on(event: 'answer', callback: (state: boolean) => void): void;
+  on(
+    event: 'reviving',
+    callback: (percent: number, isTogether: boolean) => void,
+  ): void;
 
   /** A friend stopped (0), started (1) or finished (2) helping the player up. */
   on(

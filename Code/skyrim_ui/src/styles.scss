@@ -76,7 +76,7 @@ input[type='password'] {
   }
 
   &:focus {
-    border-color: var(--brass);
+    border-color: var(--silver);
   }
 
   &::placeholder {
@@ -104,7 +104,7 @@ button {
   font-size: 1.15rem;
   background: transparent;
   padding: env.$size-gap * 0.5;
-  color: #c9c4b6;
+  color: #c0c6c8;
 
   &:hover:not([disabled]),
   &:focus-visible,
@@ -113,7 +113,7 @@ button {
   }
 
   &:focus-visible {
-    outline: 1px solid var(--brass);
+    outline: 1px solid var(--silver);
   }
 
   &[disabled] {
@@ -213,9 +213,9 @@ button {
   font-size: 16px;
   --slate: #14171a;
   --iron: #3b4147;
-  --bone: #e6e0d0;
+  --bone: #e4e7e7;
   --ash: #a4a9ab;
-  --brass: #c2a35c;
+  --silver: #d3dde2;
   --frost: #8fc3d6;
   --blood: #a3352c;
   // Blood that can be read on slate
@@ -396,6 +396,6 @@ kbd {
   text-shadow: none;
   color: #fff;
   background: rgba(0, 0, 0, 0.75);
-  border: 1px solid #b9b7b0;
+  border: 1px solid #b1b7b9;
   border-radius: 0.35rem;
 }
