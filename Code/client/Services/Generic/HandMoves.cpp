@@ -27,7 +27,7 @@ constexpr float cReveal = 3.f * cBeat;
 constexpr float cEnd = 3.2f;
 constexpr float cBlend = 0.2f;
 constexpr float cOpenTime = 0.12f;
-constexpr float cShake = 0.6f;
+constexpr float cShake = 0.45f;
 
 constexpr size_t cBoneCount = std::size(cHandBones);
 

@@ -2,6 +2,12 @@
   position: relative;
   display: inline-block;
   font-size: 8rem;
+  // A patch of night, bright walls would swallow the lines
+  background: radial-gradient(
+    closest-side,
+    rgba(3, 6, 10, 0.8) 55%,
+    transparent
+  );
 }
 
 // In the middle of the side that faces up
