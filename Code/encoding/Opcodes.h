@@ -61,6 +61,7 @@ enum ClientOpcode : unsigned char
     kRequestRevive,
     kRequestGraveRecovery,
     kRequestInteraction,
+    kRequestStory,
     kClientOpcodeMax
 };
 
@@ -129,5 +130,6 @@ enum ServerOpcode : unsigned char
     kNotifyRevive,
     kNotifyGrave,
     kNotifyInteraction,
+    kNotifyStory,
     kServerOpcodeMax
 };

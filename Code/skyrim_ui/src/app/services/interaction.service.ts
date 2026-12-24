@@ -15,6 +15,7 @@ import { Sound, SoundService } from './sound.service';
 
 // As long as the game listens for the answer, see CoopService
 const QUESTION_TIME = 20000;
+const STORY_QUESTION_TIME = 60000;
 // Leaves the other side time to say that nobody answered
 const ANSWER_TIME = QUESTION_TIME + 3000;
 
@@ -37,6 +38,7 @@ export class InteractionService implements OnDestroy {
   public readonly question$ = new BehaviorSubject<{
     playerId: number;
     kind: Question;
+    quest?: string;
   } | null>(null);
   /** The partner's moves, they may be a round ahead. */
   public readonly move$ = new Subject<number>();
@@ -60,7 +62,7 @@ export class InteractionService implements OnDestroy {
     });
     client.interactionChange
       .pipe(takeUntil(this.destroy$))
-      .subscribe(i => this.onInteraction(i.playerId, i.kind, i.value));
+      .subscribe(i => this.onInteraction(i.playerId, i.kind, i.value, i.quest));
     client.answerChange
       .pipe(takeUntil(this.destroy$))
       .subscribe(accepted => this.answer(accepted));
@@ -111,7 +113,9 @@ export class InteractionService implements OnDestroy {
       accepted ? Interaction.ACCEPT : Interaction.DECLINE,
       question.kind,
     );
-    if (accepted) {
+    if (accepted && question.kind === Interaction.ASK_STORY) {
+      this.announce('CATCHING_UP');
+    } else if (accepted) {
       this.partnerId = question.playerId;
       this.begin(question.kind);
     }
@@ -158,8 +162,13 @@ export class InteractionService implements OnDestroy {
     playerId: number,
     kind: Interaction,
     value: number,
+    quest?: string,
   ): void {
     switch (kind) {
+      case Interaction.ASK_STORY:
+        this.setQuestion({ playerId, kind, quest });
+        this.sound.play(Sound.Focus);
+        break;
       case Interaction.ASK_TRADE:
       case Interaction.ASK_GAME:
         // Both had the same idea
@@ -216,11 +225,16 @@ export class InteractionService implements OnDestroy {
     this.ui.openView(this.isTrading ? View.STASH : View.DUEL);
   }
 
-  private setQuestion(question: { playerId: number; kind: Question } | null) {
+  private setQuestion(question: typeof this.question$.value) {
     clearTimeout(this.questionTimer);
     this.question$.next(question);
     if (question) {
-      this.questionTimer = setTimeout(() => this.answer(false), QUESTION_TIME);
+      this.questionTimer = setTimeout(
+        () => this.answer(false),
+        question.kind === Interaction.ASK_STORY
+          ? STORY_QUESTION_TIME
+          : QUESTION_TIME,
+      );
     }
   }
 

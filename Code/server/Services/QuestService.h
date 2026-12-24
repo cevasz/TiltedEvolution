@@ -6,6 +6,7 @@
 struct World;
 struct UpdateEvent;
 struct RequestQuestUpdate;
+struct RequestStory;
 
 /**
  * @brief Dispatch quest sync messages.
@@ -20,9 +21,12 @@ public:
 private:
     void OnQuestChanges(const PacketEvent<RequestQuestUpdate>& aChanges) noexcept;
 
+    void OnRequestStory(const PacketEvent<RequestStory>& acMessage) noexcept;
+
     World& m_world;
 
     entt::scoped_connection m_questUpdateConnection;
+    entt::scoped_connection m_storyConnection;
     entt::scoped_connection m_updateConnection;
     entt::scoped_connection m_joinConnection;
 };

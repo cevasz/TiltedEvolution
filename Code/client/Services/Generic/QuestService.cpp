@@ -5,6 +5,8 @@
 #include <Events/PartyLeftEvent.h>
 #include <Events/UpdateEvent.h>
 
+#include <Services/CoopService.h>
+#include <Services/IntroService.h>
 #include <Services/QuestService.h>
 #include <Services/ImguiService.h>
 #include <Services/OverlayService.h>
@@ -20,7 +22,10 @@
 #include <Events/EventDispatcher.h>
 
 #include <Messages/RequestQuestUpdate.h>
+#include <Messages/NotifyPartyInfo.h>
 #include <Messages/NotifyQuestUpdate.h>
+#include <Messages/NotifyStory.h>
+#include <Messages/RequestStory.h>
 
 static TESQuest* FindQuestByNameId(const String& name)
 {
@@ -43,6 +48,8 @@ QuestService::QuestService(World& aWorld, entt::dispatcher& aDispatcher)
     m_disconnectedConnection = aDispatcher.sink<DisconnectedEvent>().connect<&QuestService::OnDisconnected>(this);
     m_leftConnection = aDispatcher.sink<PartyLeftEvent>().connect<&QuestService::OnPartyLeft>(this);
     m_questUpdateConnection = aDispatcher.sink<NotifyQuestUpdate>().connect<&QuestService::OnQuestUpdate>(this);
+    m_partyInfoConnection = aDispatcher.sink<NotifyPartyInfo>().connect<&QuestService::OnPartyInfo>(this);
+    m_storyConnection = aDispatcher.sink<NotifyStory>().connect<&QuestService::OnStory>(this);
 
     // Game events:
     // Starts, stops and stages are sent from TESQuestStartStopEvent and TESQuestStageEvent, which fire while the quest
@@ -78,6 +85,8 @@ void QuestService::OnConnected(const ConnectedEvent&) noexcept
 
 void QuestService::OnUpdate(const UpdateEvent&) noexcept
 {
+    RunCatchUp();
+
     if (m_heldStages.empty())
         return;
 
@@ -101,16 +110,170 @@ void QuestService::OnUpdate(const UpdateEvent&) noexcept
 void QuestService::OnDisconnected(const DisconnectedEvent&) noexcept
 {
     m_heldStages.clear();
+    m_knownMembers.clear();
 }
 
 void QuestService::OnPartyLeft(const PartyLeftEvent&) noexcept
 {
     m_heldStages.clear();
+    m_knownMembers.clear();
+}
+
+// The quests that tell the main story, the add-ons' and the guilds', by their editor ids: a line's name and a number.
+// The guilds' random jobs (CR01, TGRFoo, DBRadiant) have the same types, but nothing to catch up with.
+static constexpr bool IsStoryQuestName(const std::string_view acName) noexcept
+{
+    // Being led to the block. The player is past it, and its scripts would tie their hands again.
+    if (acName == "MQ101")
+        return false;
+
+    for (const std::string_view cLine : {"MQ", "DLC1VQ", "DLC2MQ", "C", "MG", "TG", "DB"})
+    {
+        if (acName.starts_with(cLine) && acName.size() > cLine.size() && acName[cLine.size()] >= '0' && acName[cLine.size()] <= '9')
+            return true;
+    }
+    return false;
+}
+
+static_assert(IsStoryQuestName("MQ102") && IsStoryQuestName("C00") && IsStoryQuestName("TG08A") && IsStoryQuestName("DLC1VQ01"));
+static_assert(!IsStoryQuestName("MQ101") && !IsStoryQuestName("CR01") && !IsStoryQuestName("TGRNumbers") && !IsStoryQuestName("CW01A") && !IsStoryQuestName("MQ"));
+
+static bool IsStoryQuest(TESQuest* apQuest) noexcept
+{
+    const char* pName = apQuest->idName.AsAscii();
+    return pName && apQuest->type != TESQuest::Type::None && apQuest->type != TESQuest::Type::Miscellaneous && IsStoryQuestName(pName) &&
+           !QuestService::IsNonSyncableQuest(apQuest);
+}
+
+void QuestService::OnPartyInfo(const NotifyPartyInfo& acMessage) noexcept
+{
+    const uint32_t cLocalId = m_world.GetTransport().GetLocalPlayerId();
+    const bool cIsAnyoneNew = std::any_of(
+        acMessage.PlayerIds.begin(), acMessage.PlayerIds.end(),
+        [&](const uint32_t aId) { return aId != cLocalId && std::find(m_knownMembers.begin(), m_knownMembers.end(), aId) == m_knownMembers.end(); });
+    m_knownMembers = acMessage.PlayerIds;
+    if (!cIsAnyoneNew)
+        return;
+
+    RequestStory request{};
+    for (TESQuest* pQuest : ModManager::Get()->quests)
+    {
+        GameId id{};
+        if (!pQuest || !IsStoryQuest(pQuest) || !m_world.GetModSystem().GetServerModId(pQuest->formID, id))
+            continue;
+
+        for (TESQuest::Stage* pStage : pQuest->stages)
+        {
+            if (!pStage || !pStage->IsDone())
+                continue;
+
+            auto& entry = request.Stages.Entries.emplace_back();
+            entry.Id = id;
+            entry.Stage = pStage->stageIndex;
+        }
+    }
+
+    spdlog::info("Telling the party about {} story stages", request.Stages.Entries.size());
+    m_world.GetTransport().Send(request);
+}
+
+void QuestService::OnStory(const NotifyStory& acMessage) noexcept
+{
+    if (m_isCatchingUp || m_world.GetIntroService().IsRunning())
+        return;
+
+    struct Missing
+    {
+        TESQuest* pQuest;
+        uint16_t Stage;
+    };
+    Vector<Missing> missing;
+    Map<uint32_t, uint16_t> lastStages;
+    for (const auto& cEntry : acMessage.Stages.Entries)
+    {
+        TESQuest* pQuest = Cast<TESQuest>(TESForm::GetById(m_world.GetModSystem().GetGameId(cEntry.Id)));
+        if (!pQuest || !IsStoryQuest(pQuest))
+            continue;
+
+        uint16_t& lastStage = lastStages[pQuest->formID];
+        lastStage = std::max(lastStage, cEntry.Stage);
+        if (!pQuest->IsStageReached(cEntry.Stage))
+            missing.push_back({pQuest, cEntry.Stage});
+    }
+
+    // Whoever is further may still have skipped something on the way
+    std::erase_if(missing, [&](const Missing& acMissing) { return lastStages[acMissing.pQuest->formID] <= acMissing.pQuest->currentStage; });
+    if (missing.empty())
+        return;
+
+    std::sort(
+        missing.begin(), missing.end(),
+        [](const Missing& acLhs, const Missing& acRhs)
+        {
+            return std::tuple(acLhs.pQuest->type, std::string_view(acLhs.pQuest->idName.AsAscii()), acLhs.Stage) <
+                   std::tuple(acRhs.pQuest->type, std::string_view(acRhs.pQuest->idName.AsAscii()), acRhs.Stage);
+        });
+
+    // The main story comes first, the name of its last quest says most
+    const char* pQuestName = "";
+    m_missingStages.clear();
+    for (const auto& cMissing : missing)
+    {
+        m_missingStages.push_back({cMissing.pQuest->formID, cMissing.Stage});
+        const char* pName = cMissing.pQuest->fullName.value.AsAscii();
+        if (pName && *pName && (cMissing.pQuest->type == TESQuest::Type::MainQuest || !*pQuestName))
+            pQuestName = pName;
+    }
+
+    spdlog::info("Player {} is further in the story, {} stages missing here", acMessage.PlayerId, m_missingStages.size());
+    m_world.GetCoopService().AskToCatchUp(acMessage.PlayerId, pQuestName);
+}
+
+void QuestService::CatchUp() noexcept
+{
+    m_nextMissingStage = 0;
+    m_isCatchingUp = !m_missingStages.empty();
+}
+
+void QuestService::RunCatchUp() noexcept
+{
+    if (!m_isCatchingUp)
+        return;
+
+    // A stage's scripts take a moment, and the next stage may build on them
+    constexpr auto cStageTime = 300ms;
+    // The last ones may still start and stop quests that the others are done with
+    constexpr auto cSettleTime = 5s;
+
+    const auto cNow = std::chrono::steady_clock::now();
+    if (m_nextMissingStage == m_missingStages.size())
+    {
+        if (cNow - m_catchUpTime > cSettleTime)
+        {
+            spdlog::info("Caught up with the story");
+            m_missingStages.clear();
+            m_isCatchingUp = false;
+        }
+        return;
+    }
+
+    if (cNow - m_catchUpTime < cStageTime)
+        return;
+
+    m_catchUpTime = cNow;
+    const StoryStage cMissing = m_missingStages[m_nextMissingStage++];
+    if (TESQuest* pQuest = Cast<TESQuest>(TESForm::GetById(cMissing.QuestFormId)))
+    {
+        ScopedQuestOverride _;
+        const bool cIsSet = pQuest->ScriptSetStage(cMissing.Stage);
+        spdlog::info("Catching up: {} stage {}, set: {}", pQuest->idName.AsAscii(), cMissing.Stage, cIsSet);
+    }
 }
 
 BSTEventResult QuestService::OnEvent(const TESQuestStartStopEvent* apEvent, const EventDispatcher<TESQuestStartStopEvent>*)
 {
-    if (ScopedQuestOverride::IsOverriden())
+    // The others are already past what comes up while catching up
+    if (ScopedQuestOverride::IsOverriden() || m_isCatchingUp)
         return BSTEventResult::kOk;
 
     // The quest only failed to start here (e.g. a required alias didn't fill), others may be running it
@@ -130,7 +293,7 @@ BSTEventResult QuestService::OnEvent(const TESQuestStartStopEvent* apEvent, cons
     {
         if (IsNonSyncableQuest(pQuest))
             return BSTEventResult::kOk;
-     
+
         if (pQuest->type == TESQuest::Type::None || pQuest->type == TESQuest::Type::Miscellaneous)
         {
             // Perhaps redundant, but necessary. We need the logging and
@@ -139,13 +302,13 @@ BSTEventResult QuestService::OnEvent(const TESQuestStartStopEvent* apEvent, cons
             auto& modSys = m_world.GetModSystem();
             if (modSys.GetServerModId(pQuest->formID, Id))
             {
-                spdlog::info(__FUNCTION__ ": queuing type none/misc quest gameId {:X} questStage {} questStatus {} questType {} formId {:X} name {}",
-                             Id.LogFormat(),  pQuest->currentStage, pQuest->IsStopped() ? RequestQuestUpdate::Stopped : RequestQuestUpdate::Started,
-                             static_cast<std::underlying_type_t<TESQuest::Type>>(pQuest->type), 
-                             pQuest->formID, pQuest->fullName.value.AsAscii());
+                spdlog::info(
+                    __FUNCTION__ ": queuing type none/misc quest gameId {:X} questStage {} questStatus {} questType {} formId {:X} name {}", Id.LogFormat(), pQuest->currentStage,
+                    pQuest->IsStopped() ? RequestQuestUpdate::Stopped : RequestQuestUpdate::Started, static_cast<std::underlying_type_t<TESQuest::Type>>(pQuest->type),
+                    pQuest->formID, pQuest->fullName.value.AsAscii());
             }
         }
-        
+
         m_world.GetRunner().Queue(
             [&, formId = pQuest->formID, stageId = pQuest->currentStage, stopped = pQuest->IsStopped(), type = pQuest->type]()
             {
@@ -157,7 +320,7 @@ BSTEventResult QuestService::OnEvent(const TESQuestStartStopEvent* apEvent, cons
                     update.Id = Id;
                     update.Stage = stageId;
                     update.Status = stopped ? RequestQuestUpdate::Stopped : RequestQuestUpdate::Started;
-                    update.ClientQuestType = static_cast<std::underlying_type_t<TESQuest::Type>>(type); 
+                    update.ClientQuestType = static_cast<std::underlying_type_t<TESQuest::Type>>(type);
 
                     m_world.GetTransport().Send(update);
                 }
@@ -169,7 +332,8 @@ BSTEventResult QuestService::OnEvent(const TESQuestStartStopEvent* apEvent, cons
 
 BSTEventResult QuestService::OnEvent(const TESQuestStageEvent* apEvent, const EventDispatcher<TESQuestStageEvent>*)
 {
-    if (ScopedQuestOverride::IsOverriden())
+    // The others are already past what comes up while catching up
+    if (ScopedQuestOverride::IsOverriden() || m_isCatchingUp)
         return BSTEventResult::kOk;
 
     if (!m_world.Get().GetPartyService().IsInParty())
@@ -194,11 +358,9 @@ BSTEventResult QuestService::OnEvent(const TESQuestStageEvent* apEvent, const Ev
             auto& modSys = m_world.GetModSystem();
             if (modSys.GetServerModId(pQuest->formID, Id))
             {
-                spdlog::info(__FUNCTION__ ": queuing type none/misc quest gameId {:X} questStage {} questStatus {} questType {} formId {:X} name {}",
-                             Id.LogFormat(), pQuest->currentStage,
-                             RequestQuestUpdate::StageUpdate,
-                             static_cast<std::underlying_type_t<TESQuest::Type>>(pQuest->type),
-                             pQuest->formID, pQuest->fullName.value.AsAscii());
+                spdlog::info(
+                    __FUNCTION__ ": queuing type none/misc quest gameId {:X} questStage {} questStatus {} questType {} formId {:X} name {}", Id.LogFormat(), pQuest->currentStage,
+                    RequestQuestUpdate::StageUpdate, static_cast<std::underlying_type_t<TESQuest::Type>>(pQuest->type), pQuest->formID, pQuest->fullName.value.AsAscii());
             }
         }
 
@@ -389,8 +551,7 @@ static bool IsCheckedByPlayingScene(TESQuest* apQuest, uint16_t aStage) noexcept
 
             // The running phase is past its start conditions
             const bool cIsRunning = pScene->currentPhaseIndex == i;
-            if ((!cIsRunning && IsCheckedByStage(pPhase->startConditions, apQuest, aStage, true)) ||
-                IsCheckedByStage(pPhase->completionConditions, apQuest, aStage, true))
+            if ((!cIsRunning && IsCheckedByStage(pPhase->startConditions, apQuest, aStage, true)) || IsCheckedByStage(pPhase->completionConditions, apQuest, aStage, true))
             {
                 return true;
             }
@@ -444,15 +605,13 @@ static void ReleaseStagesForWaitingPhases(TESQuest* apQuest, HeldStages& aHeld) 
             continue;
 
         // Conditions first, they rarely mention a held stage and are cheaper than walking the phase's actions
-        const auto cStageIt = std::find_if(
-            aHeld.Stages.begin(), aHeld.Stages.end(),
-            [&](uint16_t aStage) { return IsCheckedByStage(pPhase->completionConditions, apQuest, aStage, false); });
+        const auto cStageIt =
+            std::find_if(aHeld.Stages.begin(), aHeld.Stages.end(), [&](uint16_t aStage) { return IsCheckedByStage(pPhase->completionConditions, apQuest, aStage, false); });
         if (cStageIt == aHeld.Stages.end() || !IsPhaseWaitingOnConditions(pScene, pScene->currentPhaseIndex))
             continue;
 
         spdlog::info(
-            "Releasing held member quest stages for {:X} up to {}, scene {:X} phase {} waits on it", apQuest->formID, *cStageIt, pScene->formID,
-            pScene->currentPhaseIndex);
+            "Releasing held member quest stages for {:X} up to {}, scene {:X} phase {} waits on it", apQuest->formID, *cStageIt, pScene->formID, pScene->currentPhaseIndex);
         ApplyHeldStages(apQuest, aHeld, cStageIt - aHeld.Stages.begin() + 1);
     }
 }
@@ -517,6 +676,13 @@ void QuestService::OnQuestUpdate(const NotifyQuestUpdate& aUpdate) noexcept
         return;
     }
 
+    // A friend who is behind starts what is over here. Setting the stage would begin it all over again.
+    if (aUpdate.Status == NotifyQuestUpdate::Started && (pQuest->flags & TESQuest::Flags::Completed) && IsStoryQuest(pQuest))
+    {
+        spdlog::info("Remote quest {:X} started, but it's completed here", formId);
+        return;
+    }
+
     if (aUpdate.Status == NotifyQuestUpdate::StageUpdate && pQuest->IsStageReached(aUpdate.Stage))
     {
         spdlog::info("Remote quest {:X} already reached stage {}, current stage: {}", formId, aUpdate.Stage, pQuest->currentStage);
@@ -542,9 +708,9 @@ void QuestService::OnQuestUpdate(const NotifyQuestUpdate& aUpdate) noexcept
 
     if (pQuest->type == TESQuest::Type::None || pQuest->type == TESQuest::Type::Miscellaneous)
     {
-        spdlog::info(__FUNCTION__ ": receiving type none/misc quest update gameId {:X} questStage {} questStatus {} questType {} formId {:X} name {}",
-                     aUpdate.Id.LogFormat(), aUpdate.Stage, aUpdate.Status,
-                     aUpdate.ClientQuestType, formId, pQuest->fullName.value.AsAscii());
+        spdlog::info(
+            __FUNCTION__ ": receiving type none/misc quest update gameId {:X} questStage {} questStatus {} questType {} formId {:X} name {}", aUpdate.Id.LogFormat(), aUpdate.Stage,
+            aUpdate.Status, aUpdate.ClientQuestType, formId, pQuest->fullName.value.AsAscii());
     }
 
     // The quest events fire synchronously while the stage is set, don't send them back
@@ -624,8 +790,7 @@ bool QuestService::IsNonSyncableQuest(TESQuest* apQuest)
     // Quests with no quest stages are never synced. Most TESQues::Type:: quests should
     // be synced, including Type::None and Type::Miscellaneous, but there are a few
     // known exceptions that should be excluded that are in the table.
-    return    apQuest->stages.Empty() 
-           || std::find(kNonSyncableQuestIds.begin(), kNonSyncableQuestIds.end(), apQuest->formID) != kNonSyncableQuestIds.end();
+    return apQuest->stages.Empty() || std::find(kNonSyncableQuestIds.begin(), kNonSyncableQuestIds.end(), apQuest->formID) != kNonSyncableQuestIds.end();
 }
 
 void QuestService::DebugDumpQuests()

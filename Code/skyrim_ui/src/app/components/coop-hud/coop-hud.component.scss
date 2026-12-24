@@ -77,6 +77,11 @@ p {
   &.own {
     top: 50vh;
   }
+
+  // Out of the way of announcements, it can wait for an answer
+  &.question {
+    top: 68vh;
+  }
 }
 
 .hint {

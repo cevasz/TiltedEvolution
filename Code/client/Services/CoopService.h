@@ -25,7 +25,9 @@ enum class InteractionKind : uint32_t
     kDecline,
     kMove,
     kDice,
-    kGesture
+    kGesture,
+    // From the game itself, once a friend turns out to be further in the story
+    kAskStory
 };
 
 /**
@@ -47,6 +49,7 @@ struct CoopService
     // Talking to each other
     void TalkTo(uint32_t aFormId) noexcept;
     void Interact(uint32_t aTargetId, InteractionKind aKind, uint32_t aValue) noexcept;
+    void AskToCatchUp(uint32_t aPlayerId, const char* acpQuest) noexcept;
 
     // Tells the friends nearby that the player is down. Returns how long they have to help, 0 if nobody can.
     uint32_t GoDown() noexcept;
@@ -127,6 +130,7 @@ private:
 
     // A friend asked something that can still be answered until then
     std::chrono::steady_clock::time_point m_questionEnd{};
+    bool m_isAboutStory = false;
     // Actors in the middle of a gesture, most of those go on until they are stopped
     Map<uint32_t, std::chrono::steady_clock::time_point> m_gestures{};
     bool m_wasFirstPerson = false;

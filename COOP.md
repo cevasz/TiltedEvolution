@@ -26,6 +26,13 @@ uno se lleva su recompensa.
 - El servidor forma el grupo al entrar el primer jugador y suma a los que llegan, vengan de la carreta, de un personaje
   nuevo o de una partida guardada. Sin grupo no hay rescate, ni amigos en la brújula, ni misiones compartidas.
 
+### Historia
+- Cada uno guarda su partida: nivel, habilidades, objetos y oro son suyos. La historia avanza para los dos mientras juegan juntos.
+- Al reunirse, cada juego cuenta por dónde va. A quien esté por detrás se le ofrece ponerse al día (Y acepta, N rechaza,
+  60 segundos): se ejecutan en orden las etapas que le faltan de la historia principal, las expansiones y los gremios.
+- Quedan fuera la introducción de Helgen, los encargos aleatorios, la guerra civil y las misiones secundarias.
+- Que un rezagado empiece una misión no se la reinicia a quien ya la terminó.
+
 ### Botín propio (`Gameplay:bPersonalLoot`, activado)
 - Cofres, cadáveres y objetos recogibles dan a cada jugador lo suyo.
 - Lo que alguien tira al suelo lo ve cada uno por separado: para ceder objetos está el baúl.

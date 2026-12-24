@@ -259,7 +259,12 @@ interface SkyrimTogether {
 
   on(
     event: 'interaction',
-    callback: (playerId: number, kind: number, value: number) => void,
+    callback: (
+      playerId: number,
+      kind: number,
+      value: number,
+      quest?: string,
+    ) => void,
   ): void;
 
   on(

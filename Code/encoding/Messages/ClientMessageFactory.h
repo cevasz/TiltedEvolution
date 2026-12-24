@@ -63,6 +63,7 @@
 #include <Messages/RequestRevive.h>
 #include <Messages/RequestGraveRecovery.h>
 #include <Messages/RequestInteraction.h>
+#include <Messages/RequestStory.h>
 
 using TiltedPhoques::UniquePtr;
 
@@ -78,7 +79,7 @@ struct ClientMessageFactory
             RequestOwnershipTransfer, RequestOwnershipClaim, RequestObjectInventoryChanges, SpellCastRequest, ProjectileLaunchRequest, InterruptCastRequest, AddTargetRequest, ScriptAnimationRequest, DrawWeaponRequest, MountRequest, NewPackageRequest, RequestRespawn, SyncExperienceRequest,
             RequestEquipmentChanges, SendChatMessageRequest, TeleportCommandRequest, PlayerRespawnRequest, DialogueRequest, SubtitleRequest, PlayerDialogueRequest, PlayerLevelRequest, TeleportRequest, RequestPlayerHealthUpdate, RequestWeatherChange, RequestCurrentWeather, RequestSetWaypoint,
             RequestRemoveWaypoint, RemoveSpellRequest, SetTimeCommandRequest, RequestActionEvents, RequestTimeSkip,
-            RequestStash, RequestDowned, RequestRevive, RequestGraveRecovery, RequestInteraction>;
+            RequestStash, RequestDowned, RequestRevive, RequestGraveRecovery, RequestInteraction, RequestStory>;
 
         return s_visitor(std::forward<T>(func));
     }

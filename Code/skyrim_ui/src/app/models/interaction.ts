@@ -10,9 +10,12 @@ export enum Interaction {
   DICE,
   /** An index of GESTURES. */
   GESTURE,
+  /** The game offers to catch up with a friend who is further in the story. */
+  ASK_STORY,
 }
 
-export type Question = Interaction.ASK_TRADE | Interaction.ASK_GAME;
+export type Question =
+  Interaction.ASK_TRADE | Interaction.ASK_GAME | Interaction.ASK_STORY;
 
 /** Each one beats the one before it. */
 export const MOVES = ['ROCK', 'PAPER', 'SCISSORS'] as const;

@@ -219,6 +219,8 @@
       "GOLD_RECOVERED": "Has recuperado {{gold}} de oro",
       "ASK_TRADE": "{{name}} quiere intercambiar cosas contigo",
       "ASK_GAME": "{{name}} te reta a piedra, papel o tijera",
+      "ASK_STORY": "{{name}} va más adelante en la historia: «{{quest}}». ¿Quieres ponerte al día?",
+      "CATCHING_UP": "Te pones al día con la historia. Puede tardar un par de minutos.",
       "ACCEPT": "Aceptar",
       "DECLINE": "Ahora no",
       "DECLINED": "{{name}} no puede ahora",

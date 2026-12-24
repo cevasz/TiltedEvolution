@@ -110,6 +110,8 @@ export class ClientService implements OnDestroy {
     playerId: number;
     kind: number;
     value: number;
+    /** The one a friend is at, when it is about the story. */
+    quest?: string;
   }>();
   /** Whether the player agrees to what a friend asked, by key. */
   public answerChange = new Subject<boolean>();
@@ -256,9 +258,9 @@ export class ClientService implements OnDestroy {
     skyrimtogether.on('talk', playerId =>
       this.zone.run(() => this.talkChange.next(playerId)),
     );
-    skyrimtogether.on('interaction', (playerId, kind, value) =>
+    skyrimtogether.on('interaction', (playerId, kind, value, quest) =>
       this.zone.run(() =>
-        this.interactionChange.next({ playerId, kind, value }),
+        this.interactionChange.next({ playerId, kind, value, quest }),
       ),
     );
     skyrimtogether.on('answer', accepted =>

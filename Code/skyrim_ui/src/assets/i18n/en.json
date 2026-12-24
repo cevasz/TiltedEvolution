@@ -225,6 +225,8 @@
       "GOLD_RECOVERED": "You recovered {{gold}} gold",
       "ASK_TRADE": "{{name}} wants to trade with you",
       "ASK_GAME": "{{name}} challenges you to rock, paper, scissors",
+      "ASK_STORY": "{{name}} is further in the story: “{{quest}}”. Do you want to catch up?",
+      "CATCHING_UP": "You catch up with the story. It can take a couple of minutes.",
       "ACCEPT": "Accept",
       "DECLINE": "Not now",
       "DECLINED": "{{name}} can't right now",

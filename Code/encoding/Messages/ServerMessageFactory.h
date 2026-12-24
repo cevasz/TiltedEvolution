@@ -67,6 +67,7 @@
 #include <Messages/NotifyRevive.h>
 #include <Messages/NotifyGrave.h>
 #include <Messages/NotifyInteraction.h>
+#include <Messages/NotifyStory.h>
 
 using TiltedPhoques::UniquePtr;
 
@@ -82,7 +83,7 @@ struct ServerMessageFactory
             NotifyProjectileLaunch, NotifyInterruptCast, NotifyAddTarget, NotifyScriptAnimation, NotifyDrawWeapon, NotifyMount, NotifyNewPackage, NotifyRespawn, NotifySyncExperience, NotifyEquipmentChanges, NotifyChatMessageBroadcast, TeleportCommandResponse, NotifyPlayerRespawn, NotifyDialogue,
             NotifySubtitle, NotifyPlayerDialogue, NotifyActorTeleport, NotifyPlayerLeft, NotifyPlayerJoined, NotifyDialogue, NotifySubtitle, NotifyPlayerDialogue, NotifyPlayerLevel, NotifyPlayerCellChanged, NotifyTeleport, NotifyPlayerHealthUpdate, NotifySettingsChange,
             NotifyWeatherChange, NotifySetWaypoint, NotifyRemoveWaypoint, NotifySetTimeResult, NotifyRemoveSpell, NotifyActionEvents, NotifyTimeSkip,
-            NotifyStash, NotifyStashTransfer, NotifyDowned, NotifyRevive, NotifyGrave, NotifyInteraction>;
+            NotifyStash, NotifyStashTransfer, NotifyDowned, NotifyRevive, NotifyGrave, NotifyInteraction, NotifyStory>;
 
         return s_visitor(std::forward<T>(func));
     }

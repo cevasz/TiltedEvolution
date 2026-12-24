@@ -6,6 +6,8 @@
 
 #include <Messages/RequestQuestUpdate.h>
 #include <Messages/NotifyQuestUpdate.h>
+#include <Messages/NotifyStory.h>
+#include <Messages/RequestStory.h>
 
 #include <Setting.h>
 namespace
@@ -18,6 +20,19 @@ QuestService::QuestService(World& aWorld, entt::dispatcher& aDispatcher)
     : m_world(aWorld)
 {
     m_questUpdateConnection = aDispatcher.sink<PacketEvent<RequestQuestUpdate>>().connect<&QuestService::OnQuestChanges>(this);
+    m_storyConnection = aDispatcher.sink<PacketEvent<RequestStory>>().connect<&QuestService::OnRequestStory>(this);
+}
+
+void QuestService::OnRequestStory(const PacketEvent<RequestStory>& acMessage) noexcept
+{
+    const auto& cParty = acMessage.pPlayer->GetParty();
+    if (!cParty.JoinedPartyId)
+        return;
+
+    NotifyStory notify{};
+    notify.PlayerId = acMessage.pPlayer->GetId();
+    notify.Stages = acMessage.Packet.Stages;
+    GameServer::Get()->SendToParty(notify, cParty, acMessage.pPlayer);
 }
 
 void QuestService::OnQuestChanges(const PacketEvent<RequestQuestUpdate>& acMessage) noexcept
@@ -37,12 +52,13 @@ void QuestService::OnQuestChanges(const PacketEvent<RequestQuestUpdate>& acMessa
     notify.Status = message.Status;
     notify.ClientQuestType = message.ClientQuestType;
 
-    if (notify.ClientQuestType == 0 ||  notify.ClientQuestType == 6) // Types None or Miscellaneous. Hard-coded to avoid client header file.
+    if (notify.ClientQuestType == 0 || notify.ClientQuestType == 6) // Types None or Miscellaneous. Hard-coded to avoid client header file.
     {
         if (!bEnableMiscQuestSync)
             return;
-        spdlog::debug("{}: syncing type none/misc quest to party, gameId {:X} questStage {} questStatus {} questType {}",
-                     __FUNCTION__, notify.Id.LogFormat(), notify.Stage, notify.Status, notify.ClientQuestType);
+        spdlog::debug(
+            "{}: syncing type none/misc quest to party, gameId {:X} questStage {} questStatus {} questType {}", __FUNCTION__, notify.Id.LogFormat(), notify.Stage, notify.Status,
+            notify.ClientQuestType);
     }
 
     if (message.Status == RequestQuestUpdate::Started || message.Status == RequestQuestUpdate::StageUpdate)

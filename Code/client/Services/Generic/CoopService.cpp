@@ -6,6 +6,7 @@
 
 #include <Services/InputService.h>
 #include <Services/OverlayService.h>
+#include <Services/QuestService.h>
 #include <Services/TransportService.h>
 
 #include <Events/DisconnectedEvent.h>
@@ -55,6 +56,8 @@ constexpr int cHelpKey = 'E';
 constexpr int cYesKey = 'Y';
 constexpr int cNoKey = 'N';
 constexpr std::chrono::seconds cQuestionTime{20};
+// Comes up while joining, with the menu still open
+constexpr std::chrono::seconds cStoryQuestionTime{60};
 constexpr std::chrono::seconds cGestureTime{6};
 
 // In the order of the UI's list
@@ -611,7 +614,16 @@ void CoopService::TalkTo(const uint32_t aFormId) noexcept
 void CoopService::Interact(const uint32_t aTargetId, const InteractionKind aKind, const uint32_t aValue) noexcept
 {
     if (aKind == InteractionKind::kAccept || aKind == InteractionKind::kDecline)
+    {
         m_questionEnd = {};
+        // Nobody else needs to know the answer
+        if (aValue == static_cast<uint32_t>(InteractionKind::kAskStory))
+        {
+            if (aKind == InteractionKind::kAccept)
+                m_world.ctx().at<QuestService>().CatchUp();
+            return;
+        }
+    }
     else if (aKind == InteractionKind::kGesture)
         PlayGesture(PlayerCharacter::Get(), aValue);
 
@@ -620,6 +632,19 @@ void CoopService::Interact(const uint32_t aTargetId, const InteractionKind aKind
     request.Kind = static_cast<uint32_t>(aKind);
     request.Value = aValue;
     m_transport.Send(request);
+}
+
+void CoopService::AskToCatchUp(const uint32_t aPlayerId, const char* acpQuest) noexcept
+{
+    m_questionEnd = std::chrono::steady_clock::now() + cStoryQuestionTime;
+    m_isAboutStory = true;
+
+    auto pArguments = CefListValue::Create();
+    pArguments->SetInt(0, static_cast<int>(aPlayerId));
+    pArguments->SetInt(1, static_cast<int>(InteractionKind::kAskStory));
+    pArguments->SetInt(2, 0);
+    pArguments->SetString(3, acpQuest);
+    Execute("interaction", pArguments);
 }
 
 void CoopService::OnInteraction(const NotifyInteraction& acMessage) noexcept
@@ -636,7 +661,10 @@ void CoopService::OnInteraction(const NotifyInteraction& acMessage) noexcept
         return;
 
     if (cKind == InteractionKind::kAskTrade || cKind == InteractionKind::kAskGame)
+    {
         m_questionEnd = std::chrono::steady_clock::now() + cQuestionTime;
+        m_isAboutStory = false;
+    }
     else if (cKind == InteractionKind::kDecline)
         m_questionEnd = {};
 
@@ -662,7 +690,7 @@ void CoopService::RunQuestion() noexcept
     Execute("answer", pArguments);
 
     // After the UI knows what to open, it would show the chat otherwise
-    if (cIsAccepted)
+    if (cIsAccepted && !m_isAboutStory)
         InputService::SetUIActive(true);
 }
 

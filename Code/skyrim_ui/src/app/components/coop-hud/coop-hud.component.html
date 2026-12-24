@@ -63,8 +63,13 @@
     <p>
       {{
         'COMPONENT.COOP_HUD.' +
-          (question.kind === Interaction.ASK_TRADE ? 'ASK_TRADE' : 'ASK_GAME')
-          | transloco: { name: nameOf(question.playerId) }
+          (question.kind === Interaction.ASK_TRADE
+            ? 'ASK_TRADE'
+            : question.kind === Interaction.ASK_GAME
+              ? 'ASK_GAME'
+              : 'ASK_STORY')
+          | transloco
+            : { name: nameOf(question.playerId), quest: question.quest }
       }}
     </p>
     <div class="answers">

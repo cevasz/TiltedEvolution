@@ -4,7 +4,9 @@
 #include <Events/EventDispatcher.h>
 #include <Games/Events.h>
 
+struct NotifyPartyInfo;
 struct NotifyQuestUpdate;
+struct NotifyStory;
 struct DisconnectedEvent;
 struct PartyLeftEvent;
 struct UpdateEvent;
@@ -30,6 +32,10 @@ struct TESQuest;
  * Scenes: setting a stage a playing scene waits on can end its phase early, skipping its lines and scripts and leaving
  * the quest stuck. So the leader, whose world the party follows, holds member stages that an upcoming phase checks and
  * queues later ones behind them. Members apply every stage right away.
+ *
+ * Catching up: all of that only reaches those who are there. So players tell each other every stage they've reached when
+ * they meet, and whoever is behind may run the missing ones, in order and one at a time. Only stories told in a fixed
+ * order take part, see IsStoryQuest.
  */
 class QuestService final : public BSTEventSink<TESQuestStartStopEvent>,
                            BSTEventSink<TESQuestStageEvent>,
@@ -46,6 +52,9 @@ public:
     static bool IsNonSyncableQuest(TESQuest* apQuest);
     static void DebugDumpQuests();
     static bool StopQuest(uint32_t aformId);
+
+    // Runs the stages of the last friend found to be further in the story
+    void CatchUp() noexcept;
 
     struct HeldStages
     {
@@ -70,6 +79,9 @@ private:
     BSTEventResult OnEvent(const TESTopicInfoEvent*, const EventDispatcher<TESTopicInfoEvent>*) override;
 
     void OnQuestUpdate(const NotifyQuestUpdate&) noexcept;
+    void OnPartyInfo(const NotifyPartyInfo&) noexcept;
+    void OnStory(const NotifyStory&) noexcept;
+    void RunCatchUp() noexcept;
     void HoldStage(TESQuest* apQuest, uint16_t aStage) noexcept;
     // The quest's held stages, while it has stages to apply or fragments to wait for. Drops the stages that can't be
     // applied anymore.
@@ -80,9 +92,24 @@ private:
     // Keyed by quest form ID
     Map<uint32_t, HeldStages> m_heldStages{};
 
+    struct StoryStage
+    {
+        uint32_t QuestFormId;
+        uint16_t Stage;
+    };
+    // What a friend has reached and the player hasn't, in the order to run it
+    Vector<StoryStage> m_missingStages{};
+    size_t m_nextMissingStage = 0;
+    std::chrono::steady_clock::time_point m_catchUpTime{};
+    // Quest events also come from script threads
+    std::atomic<bool> m_isCatchingUp = false;
+    Vector<uint32_t> m_knownMembers{};
+
     entt::scoped_connection m_joinedConnection;
     entt::scoped_connection m_updateConnection;
     entt::scoped_connection m_disconnectedConnection;
     entt::scoped_connection m_leftConnection;
     entt::scoped_connection m_questUpdateConnection;
+    entt::scoped_connection m_partyInfoConnection;
+    entt::scoped_connection m_storyConnection;
 };
