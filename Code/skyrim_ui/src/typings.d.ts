@@ -257,6 +257,8 @@ interface SkyrimTogether {
 
   on(event: 'helpedUp' | 'talk', callback: (playerId: number) => void): void;
 
+  on(event: 'emotes', callback: () => void): void;
+
   on(
     event: 'interaction',
     callback: (
@@ -323,6 +325,7 @@ interface SkyrimTogether {
       | 'helped'
       | 'helpedUp'
       | 'talk'
+      | 'emotes'
       | 'interaction'
       | 'grave'
       | 'graveDirection'

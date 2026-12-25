@@ -9,4 +9,5 @@ export enum View {
   STASH,
   TALK,
   DUEL,
+  EMOTES,
 }

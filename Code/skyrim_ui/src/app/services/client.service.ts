@@ -106,6 +106,7 @@ export class ClientService implements OnDestroy {
   public helpedUpChange = new Subject<number>();
 
   public talkChange = new Subject<number>();
+  public emotesChange = new Subject<void>();
   public interactionChange = new Subject<{
     playerId: number;
     kind: number;
@@ -258,6 +259,9 @@ export class ClientService implements OnDestroy {
     skyrimtogether.on('talk', playerId =>
       this.zone.run(() => this.talkChange.next(playerId)),
     );
+    skyrimtogether.on('emotes', () =>
+      this.zone.run(() => this.emotesChange.next()),
+    );
     skyrimtogether.on('interaction', (playerId, kind, value, quest) =>
       this.zone.run(() =>
         this.interactionChange.next({ playerId, kind, value, quest }),
@@ -322,6 +326,7 @@ export class ClientService implements OnDestroy {
     skyrimtogether.off('helped');
     skyrimtogether.off('helpedUp');
     skyrimtogether.off('talk');
+    skyrimtogether.off('emotes');
     skyrimtogether.off('interaction');
     skyrimtogether.off('answer');
     skyrimtogether.off('grave');

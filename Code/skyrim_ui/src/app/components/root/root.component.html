@@ -119,6 +119,9 @@
       @case (RootView.DUEL) {
         <app-duel></app-duel>
       }
+      @case (RootView.EMOTES) {
+        <app-emotes></app-emotes>
+      }
       @case (RootView.PLAYER_MANAGER) {
         <app-popup data-popup="playerManager">
           <app-player-manager (done)="closeView()"></app-player-manager>

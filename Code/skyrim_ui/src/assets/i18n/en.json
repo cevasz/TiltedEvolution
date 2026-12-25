@@ -239,6 +239,17 @@
         "GRAVE": "Your gold lies where you fell. Die before picking it up and it's gone."
       }
     },
+    "EMOTES": {
+      "CHOOSE": "Pick a dance",
+      "DRAUGR": "The draugr shuffle",
+      "PENDULUM": "The pendulum",
+      "CHICKEN": "The Riverwood chicken",
+      "AUTOMATON": "The dwarven automaton",
+      "MAMMOTH": "The mammoth",
+      "SHOUT": "Fus Ro Dah",
+      "JIG": "The tavern jig",
+      "VICTORY": "Dragonslayer"
+    },
     "TALK": {
       "WAITING": "Waiting for {{name}} to answer…",
       "CANCEL": "Never mind.",

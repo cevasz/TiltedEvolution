@@ -37,6 +37,7 @@ import { ServerListComponent } from './components/server-list/server-list.compon
 import { SettingsComponent } from './components/settings/settings.component';
 import { StartComponent } from './components/start/start.component';
 import { StashComponent } from './components/stash/stash.component';
+import { EmotesComponent } from './components/emotes/emotes.component';
 import { TalkComponent } from './components/talk/talk.component';
 import { DuelComponent } from './components/duel/duel.component';
 import { ItemIconComponent } from './components/item-icon/item-icon.component';
@@ -94,6 +95,7 @@ import { TranslocoRootModule } from './transloco-root.module';
     StartComponent,
     StashComponent,
     TalkComponent,
+    EmotesComponent,
     ToggleComponent,
     WindowComponent,
     CheckboxDirective,

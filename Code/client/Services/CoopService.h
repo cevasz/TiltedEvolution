@@ -90,6 +90,8 @@ private:
     void RunGrave() noexcept;
     void RunQuestion() noexcept;
     void RunGestures() noexcept;
+    void RunDance() noexcept;
+    void StopDancing() noexcept;
     void HelpUp(uint32_t aPlayerId) noexcept;
     void TakeHand(bool aIsReaching) noexcept;
     void ReachForEachOther(uint32_t aPlayerId, bool aIsReaching) const noexcept;
@@ -137,6 +139,10 @@ private:
     // Actors in the middle of a gesture, most of those go on until they are stopped
     Map<uint32_t, std::chrono::steady_clock::time_point> m_gestures{};
     bool m_wasFirstPerson = false;
+    // Only the player's own dance, the others tell when theirs is over
+    bool m_isDancing = false;
+    glm::vec3 m_dancePosition{};
+    bool m_isEmoteKeyUp = false;
     // Animations for later, one can only follow the other after a moment
     struct PendingAnimation
     {

@@ -233,6 +233,17 @@
         "GRAVE": "Tu oro queda donde caíste. Si mueres antes de recogerlo, se pierde."
       }
     },
+    "EMOTES": {
+      "CHOOSE": "Elige un baile",
+      "DRAUGR": "La marcha del draugr",
+      "PENDULUM": "El péndulo",
+      "CHICKEN": "La gallina de Cauce Boscoso",
+      "AUTOMATON": "El autómata enano",
+      "MAMMOTH": "El mamut",
+      "SHOUT": "Fus Ro Dah",
+      "JIG": "La giga de la taberna",
+      "VICTORY": "Matadragones"
+    },
     "TALK": {
       "WAITING": "Esperando a que {{name}} responda…",
       "CANCEL": "Déjalo, otro día.",

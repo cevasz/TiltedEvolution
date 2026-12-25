@@ -67,6 +67,13 @@ uno se lleva su recompensa.
 - El intercambio abre a la vez el baúl compartido en las dos pantallas. Lo que nadie coge se queda en el baúl.
 - Ninguna jugada se enseña hasta que han elegido los dos.
 
+### Bailes (B)
+- B abre una rueda con ocho bailes: ratón, flechas o números para elegir; también vale mantener B, apuntar y soltar. Se cierra con B, Esc o clic derecho.
+- Las figuras de la rueda son constelaciones que bailan lo mismo que hará el personaje.
+- El baile sigue hasta que el jugador camina, nada, se sienta, cae o entra en combate. Se ve en tercera persona y la cámara vuelve sola a como estaba.
+- Todos los clientes siguen el reloj del servidor: quienes eligen el mismo baile lo hacen a compás.
+- Las coreografías son propias y están en `Dances.cpp`; el mod mueve los huesos, con los pies fijados al suelo por cinemática inversa. `models/emotes.ts` sale de esas mismas poses: si cambia un baile, hay que volver a generarlo.
+
 ### Introducción del mod
 Cuatro avisos de una frase, cada uno una sola vez: hablar con el compañero, botín propio y enemigos (al terminar Helgen), y
 el oro perdido la primera vez que ocurre.

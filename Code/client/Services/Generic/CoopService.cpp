@@ -2,6 +2,7 @@
 
 #include <Services/CoopService.h>
 
+#include "Dances.h"
 #include "HandMoves.h"
 
 #include <Services/InputService.h>
@@ -31,6 +32,7 @@
 #include <Components.h>
 #include <Forms/TESObjectCELL.h>
 #include <Forms/TESWorldSpace.h>
+#include <Interface/UI.h>
 #include <Misc/BSFixedString.h>
 #include <OverlayApp.hpp>
 #include <PlayerCharacter.h>
@@ -55,6 +57,7 @@ constexpr float cGraveDistance = 200.f;
 constexpr std::chrono::seconds cGraveDelay{6};
 constexpr int cHelpKey = 'E';
 constexpr int cYesKey = 'Y';
+constexpr int cEmoteKey = 'B';
 constexpr int cNoKey = 'N';
 constexpr std::chrono::seconds cQuestionTime{20};
 // Comes up while joining, with the menu still open
@@ -66,9 +69,13 @@ constexpr const char* cGestures[]{
     "IdleWave", "IdleSilentBow", "IdleSalute", "IdleApplaud2", "IdleLaugh", "IdleDrink", "IdleComeThisWay", "IdleCiceroDance1",
     // From here on nobody picks them: trading, losing and winning a round, and helping someone up
     "IdleGive", "IdleSurrender", "IdleLaugh", "IdleWarmHandsCrouched"};
-// After those come the moves of rock, paper, scissors
+// After those come the moves of rock, paper, scissors, the dances, and the end of a dance
 constexpr uint32_t cPickedGestures = 8;
 constexpr uint32_t cHelpGesture = 11;
+constexpr uint32_t cFirstDance = static_cast<uint32_t>(std::size(cGestures)) + HandMoves::cCount;
+constexpr uint32_t cStopDancing = cFirstDance + Dances::cCount;
+// Further than this is walking away
+constexpr float cDanceDistance = 15.f;
 
 // From powerof3's CommonLibSSE (RE/T/TESWeightForm.h)
 struct WeightForm
@@ -128,6 +135,7 @@ CoopService::CoopService(World& aWorld, entt::dispatcher& aDispatcher, Transport
 void CoopService::OnUpdate(const UpdateEvent& acEvent) noexcept
 {
     RunSave();
+    RunDance();
 
     if (!m_transport.IsConnected())
         return;
@@ -711,10 +719,39 @@ void CoopService::RunQuestion() noexcept
         InputService::SetUIActive(true);
 }
 
+static bool CanDance(const Actor* apActor) noexcept
+{
+    return !apActor->IsInCombat() && !apActor->actorState.IsSittingOrSleeping() && !apActor->actorState.IsSwimming();
+}
+
 void CoopService::PlayGesture(Actor* apActor, const uint32_t aGesture) noexcept
 {
+    if (aGesture >= cStopDancing)
+    {
+        HandMoves::LetGo(apActor);
+        return;
+    }
     if (apActor->IsInCombat())
         return;
+    if (aGesture >= cFirstDance)
+    {
+        if (!CanDance(apActor))
+            return;
+        if (apActor == PlayerCharacter::Get())
+        {
+            if (!m_isDancing && !m_gestures.contains(apActor->formID))
+                m_wasFirstPerson = !PlayerCamera::Get()->IsThirdPerson();
+            PlayerCamera::Get()->ForceThirdPerson();
+            m_isDancing = true;
+            m_dancePosition = {apActor->position.x, apActor->position.y, apActor->position.z};
+        }
+        // Everybody's clock says the same, so those who dance the same are in step
+        const uint64_t cTick = m_transport.GetClock().GetCurrentTick();
+        HandMoves::Dance(apActor, aGesture - cFirstDance, static_cast<float>(cTick % static_cast<uint64_t>(Dances::cLoop * 1000.f)) / 1000.f);
+        return;
+    }
+    if (aGesture < cPickedGestures)
+        HandMoves::LetGo(apActor);
     if (aGesture >= std::size(cGestures))
     {
         HandMoves::Play(apActor, aGesture - static_cast<uint32_t>(std::size(cGestures)));
@@ -727,7 +764,7 @@ void CoopService::PlayGesture(Actor* apActor, const uint32_t aGesture) noexcept
     // Players would only see their own gesture from the outside
     if (apActor == PlayerCharacter::Get())
     {
-        if (!m_gestures.contains(apActor->formID))
+        if (!m_isDancing && !m_gestures.contains(apActor->formID))
             m_wasFirstPerson = !PlayerCamera::Get()->IsThirdPerson();
         PlayerCamera::Get()->ForceThirdPerson();
     }
@@ -761,6 +798,46 @@ void CoopService::KneelOrStand(const uint32_t aPlayerId, const bool aIsDown) noe
     }
 }
 
+void CoopService::RunDance() noexcept
+{
+    PlayerCharacter* pPlayer = PlayerCharacter::Get();
+    if (m_isDancing)
+    {
+        const glm::vec3 cPosition{pPlayer->position.x, pPlayer->position.y, pPlayer->position.z};
+        if (m_isDown || !CanDance(pPlayer) || glm::distance(cPosition, m_dancePosition) > cDanceDistance)
+            StopDancing();
+    }
+
+    // Closing the wheel with its own key would open it again
+    const bool cIsEmoteKeyUp = m_isEmoteKeyUp;
+    m_isEmoteKeyUp = !(GetAsyncKeyState(cEmoteKey) & 0x8000);
+    if (!cIsEmoteKeyUp || !IsKeyDown(cEmoteKey))
+        return;
+
+    // The cursor is there in all menus where people type, or choose something
+    static const BSFixedString s_cursorMenu("Cursor Menu");
+    static const BSFixedString s_loadingMenu("Loading Menu");
+    if (!m_world.GetOverlayService().GetInGame() || m_isDown || !CanDance(pPlayer) || m_world.GetIntroService().IsRunning() || UI::Get()->GetMenuOpen(s_cursorMenu) ||
+        UI::Get()->GetMenuOpen(s_loadingMenu))
+        return;
+
+    Execute("emotes", CefListValue::Create());
+    InputService::SetUIActive(true);
+}
+
+void CoopService::StopDancing() noexcept
+{
+    m_isDancing = false;
+    HandMoves::LetGo(PlayerCharacter::Get());
+    if (m_wasFirstPerson)
+        PlayerCamera::Get()->ForceFirstPerson();
+
+    RequestInteraction request{};
+    request.Kind = static_cast<uint32_t>(InteractionKind::kGesture);
+    request.Value = cStopDancing;
+    m_transport.Send(request);
+}
+
 void CoopService::RunGestures() noexcept
 {
     std::erase_if(
@@ -789,7 +866,7 @@ void CoopService::RunGestures() noexcept
         {
             BSFixedString stopEvent("IdleForceDefaultState");
             pActor->SendAnimationEvent(&stopEvent);
-            if (pActor == PlayerCharacter::Get() && m_wasFirstPerson)
+            if (pActor == PlayerCharacter::Get() && m_wasFirstPerson && !m_isDancing)
                 PlayerCamera::Get()->ForceFirstPerson();
         }
         it = m_gestures.erase(it);

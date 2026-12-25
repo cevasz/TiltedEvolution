@@ -4,6 +4,7 @@
 
 #include <glm/gtc/quaternion.hpp>
 
+#include "Dances.h"
 #include "HandPoses.h"
 
 #include <Actor.h>
@@ -32,6 +33,7 @@ constexpr float cShake = 0.45f;
 
 // In case nobody says when to stop. Helping somebody up takes less.
 constexpr float cReachEnd = 5.f;
+constexpr float cDanceEnd = 300.f;
 // How far an arm reaches to its own side and across the body
 constexpr float cReachOut = 1.3f;
 constexpr float cReachAcross = 0.7f;
@@ -69,6 +71,10 @@ struct Playing
     glm::quat Arm; // Only when reaching, relative to the actor
     uint32_t Forearm;
     std::array<uint32_t, cBoneCount> Bones;
+    bool IsDancing;
+    uint32_t Dance;
+    float DanceTime; // When it started
+    std::array<uint32_t, Dances::cBoneCount> Body;
 };
 
 std::mutex s_lock;
@@ -138,12 +144,30 @@ void Reach(BoneTree* apTree, const Playing& acPlaying, const float aWeight) noex
         Turn(apTree, acPlaying.Bones[i], cHandBones[i].Moves[1], aWeight);
 }
 
+void Dance(BoneTree* apTree, const Playing& acPlaying, const float aTime, const float aWeight) noexcept
+{
+    const Dances::Pose cPose = Dances::GetPose(acPlaying.Dance, acPlaying.DanceTime + aTime);
+    for (size_t i = 0; i < Dances::cBoneCount; ++i)
+        Turn(apTree, acPlaying.Body[i], cPose.Rotations[i], aWeight);
+
+    if (acPlaying.Body[0] >= apTree->boneCount)
+        return;
+    Bone& center = apTree->pBones[acPlaying.Body[0]];
+    glm::vec3& position = (center.pNode ? center.pNode->local : center.local).Translation;
+    position = glm::mix(position, cPose.Center, aWeight);
+}
+
 void Pose(BoneTree* apTree, const Playing& acPlaying, const float aTime) noexcept
 {
     const float cWeight = glm::smoothstep(0.f, 1.f, glm::min(aTime, acPlaying.End - aTime) / cBlend);
     if (acPlaying.IsReaching)
     {
         Reach(apTree, acPlaying, cWeight);
+        return;
+    }
+    if (acPlaying.IsDancing)
+    {
+        Dance(apTree, acPlaying, aTime, cWeight);
         return;
     }
 
@@ -241,6 +265,8 @@ void Start(Actor* apActor, Playing aPlaying) noexcept
     aPlaying.Forearm = FindBone(pTree, "NPC R Forearm [RLar]");
     for (size_t i = 0; i < cBoneCount; ++i)
         aPlaying.Bones[i] = FindBone(pTree, cHandBones[i].pName);
+    for (size_t i = 0; aPlaying.IsDancing && i < Dances::cBoneCount; ++i)
+        aPlaying.Body[i] = FindBone(pTree, Dances::cBones[i].pName);
 
     std::scoped_lock lock(s_lock);
     s_playing[pTree] = aPlaying;
@@ -262,6 +288,11 @@ void HandMoves::ReachFor(Actor* apActor, const Actor* apOther) noexcept
     Start(apActor, {.End = cReachEnd, .IsReaching = true, .Arm = glm::angleAxis(-cTurn, glm::vec3(0.f, 0.f, 1.f)) * cReachArm});
 }
 
+void HandMoves::Dance(Actor* apActor, const uint32_t aDance, const float aTime) noexcept
+{
+    Start(apActor, {.End = cDanceEnd, .IsDancing = true, .Dance = aDance, .DanceTime = aTime});
+}
+
 void HandMoves::LetGo(Actor* apActor) noexcept
 {
     const BoneTree* pTree = GetTree(apActor);
@@ -270,6 +301,6 @@ void HandMoves::LetGo(Actor* apActor) noexcept
         return;
 
     Playing& playing = s_playing[pTree];
-    if (playing.IsReaching)
+    if (playing.IsReaching || playing.IsDancing)
         playing.End = glm::min(playing.End, std::chrono::duration<float>(Clock::now() - playing.Start).count() + cBlend);
 }

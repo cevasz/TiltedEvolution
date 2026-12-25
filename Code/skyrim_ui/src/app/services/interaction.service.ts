@@ -60,6 +60,9 @@ export class InteractionService implements OnDestroy {
       this.partnerId = playerId;
       this.ui.openView(View.TALK);
     });
+    client.emotesChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.ui.openView(View.EMOTES));
     client.interactionChange
       .pipe(takeUntil(this.destroy$))
       .subscribe(i => this.onInteraction(i.playerId, i.kind, i.value, i.quest));
@@ -142,6 +145,12 @@ export class InteractionService implements OnDestroy {
 
   public gesture(gesture: number): void {
     this.client.interact(this.partnerId, Interaction.GESTURE, gesture);
+  }
+
+  /** An index of EMOTES. Meant for everybody, nobody in particular. */
+  public emote(emote: number): void {
+    const first = GESTURES.length + REACTIONS.length;
+    this.client.interact(0, Interaction.GESTURE, first + emote);
   }
 
   public react(reaction: (typeof REACTIONS)[number]): void {

@@ -1,0 +1,113 @@
+// The world goes dark in the middle only, danger may come from the sides
+:host {
+  position: fixed;
+  inset: 0;
+  color: var(--frost);
+  text-shadow: 0 1px 4px #000;
+  background: radial-gradient(
+    circle,
+    rgba(3, 6, 10, 0.82) 22vh,
+    rgba(3, 6, 10, 0.6) 46vh,
+    rgba(3, 6, 10, 0.25) 75vh
+  );
+  animation: appear 160ms ease-out;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+line {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: 0.75;
+}
+
+path {
+  fill: #fff;
+}
+
+.spot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.emote {
+  position: absolute;
+  width: 13vh;
+  margin: -7.5vh 0 0 -6.5vh;
+  opacity: 0.5;
+  transition:
+    opacity 160ms,
+    scale 160ms ease-out;
+  animation: gather 260ms ease-out backwards;
+
+  &.selected {
+    color: #fff;
+    opacity: 1;
+    scale: 1.25;
+    filter: drop-shadow(0 0 0.6rem var(--frost));
+
+    .key {
+      opacity: 0;
+    }
+  }
+}
+
+.key {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  font-size: 1.1rem;
+  transform: translateX(-50%);
+}
+
+.middle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26vh;
+  margin: 0;
+  text-align: center;
+  transform: translate(-50%, -50%);
+
+  svg {
+    width: 20vh;
+    margin: 0 auto;
+    color: #fff;
+  }
+
+  p {
+    margin: 1vh 0 0;
+    font-size: 1.5rem;
+    color: #fff;
+  }
+}
+
+.hint {
+  font-size: 1.3rem;
+  color: var(--ash);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gather {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .emote {
+    animation: none;
+  }
+}

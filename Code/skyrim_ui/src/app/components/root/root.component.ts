@@ -48,7 +48,7 @@ export class RootComponent implements OnInit {
   view$ = this.uiRepository.view$;
   /** These stand on their own, like the menus of the game. */
   isFullScreen$ = this.view$.pipe(
-    map(view => [View.STASH, View.TALK, View.DUEL].includes(view)),
+    map(view => [View.STASH, View.TALK, View.DUEL, View.EMOTES].includes(view)),
   );
 
   connected$ = this.client.connectionStateChange.asObservable();
