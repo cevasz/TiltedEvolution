@@ -110,38 +110,40 @@ void QuestService::OnUpdate(const UpdateEvent&) noexcept
 void QuestService::OnDisconnected(const DisconnectedEvent&) noexcept
 {
     m_heldStages.clear();
+    ForgetMissingStages();
     m_knownMembers.clear();
 }
 
 void QuestService::OnPartyLeft(const PartyLeftEvent&) noexcept
 {
     m_heldStages.clear();
+    ForgetMissingStages();
     m_knownMembers.clear();
 }
 
 // The quests that tell the main story, the add-ons' and the guilds', by their editor ids: a line's name and a number.
-// The guilds' random jobs (CR01, TGRFoo, DBRadiant) have the same types, but nothing to catch up with.
-static constexpr bool IsStoryQuestName(const std::string_view acName) noexcept
+// The guilds' random jobs (CR01, TGRFoo, DBRadiant) have the same types, but nothing to catch up with. Empty for those.
+static constexpr std::string_view GetStoryLine(const std::string_view acName) noexcept
 {
     // Being led to the block. The player is past it, and its scripts would tie their hands again.
     if (acName == "MQ101")
-        return false;
+        return {};
 
     for (const std::string_view cLine : {"MQ", "DLC1VQ", "DLC2MQ", "C", "MG", "TG", "DB"})
     {
         if (acName.starts_with(cLine) && acName.size() > cLine.size() && acName[cLine.size()] >= '0' && acName[cLine.size()] <= '9')
-            return true;
+            return cLine;
     }
-    return false;
+    return {};
 }
 
-static_assert(IsStoryQuestName("MQ102") && IsStoryQuestName("C00") && IsStoryQuestName("TG08A") && IsStoryQuestName("DLC1VQ01"));
-static_assert(!IsStoryQuestName("MQ101") && !IsStoryQuestName("CR01") && !IsStoryQuestName("TGRNumbers") && !IsStoryQuestName("CW01A") && !IsStoryQuestName("MQ"));
+static_assert(GetStoryLine("MQ102") == "MQ" && GetStoryLine("C00") == "C" && GetStoryLine("TG08A") == "TG" && GetStoryLine("DLC1VQ01") == "DLC1VQ");
+static_assert(GetStoryLine("MQ101").empty() && GetStoryLine("CR01").empty() && GetStoryLine("TGRNumbers").empty() && GetStoryLine("CW01A").empty() && GetStoryLine("MQ").empty());
 
 static bool IsStoryQuest(TESQuest* apQuest) noexcept
 {
     const char* pName = apQuest->idName.AsAscii();
-    return pName && apQuest->type != TESQuest::Type::None && apQuest->type != TESQuest::Type::Miscellaneous && IsStoryQuestName(pName) &&
+    return pName && apQuest->type != TESQuest::Type::None && apQuest->type != TESQuest::Type::Miscellaneous && !GetStoryLine(pName).empty() &&
            !QuestService::IsNonSyncableQuest(apQuest);
 }
 
@@ -227,6 +229,29 @@ void QuestService::OnStory(const NotifyStory& acMessage) noexcept
 
     spdlog::info("Player {} is further in the story, {} stages missing here", acMessage.PlayerId, m_missingStages.size());
     m_world.GetCoopService().AskToCatchUp(acMessage.PlayerId, pQuestName);
+}
+
+bool QuestService::IsBehind(TESQuest* apQuest) const noexcept
+{
+    if (!IsStoryQuest(apQuest))
+        return false;
+
+    const std::string_view cLine = GetStoryLine(apQuest->idName.AsAscii());
+    return std::any_of(
+        m_missingStages.begin(), m_missingStages.end(),
+        [&](const StoryStage& acMissing)
+        {
+            TESQuest* pQuest = Cast<TESQuest>(TESForm::GetById(acMissing.QuestFormId));
+            // Later stages can make up for skipped ones, like in OnStory
+            return pQuest && acMissing.Stage > pQuest->currentStage && GetStoryLine(pQuest->idName.AsAscii()) == cLine;
+        });
+}
+
+void QuestService::ForgetMissingStages() noexcept
+{
+    // Whoever is halfway through still gets the rest
+    if (!s_isCatchingUp)
+        m_missingStages.clear();
 }
 
 void QuestService::CatchUp() noexcept
@@ -688,6 +713,15 @@ void QuestService::OnQuestUpdate(const NotifyQuestUpdate& aUpdate) noexcept
     if (aUpdate.Status == NotifyQuestUpdate::StageUpdate && pQuest->IsStageReached(aUpdate.Stage))
     {
         spdlog::info("Remote quest {:X} already reached stage {}, current stage: {}", formId, aUpdate.Stage, pQuest->currentStage);
+        return;
+    }
+
+    // Whoever is behind tells the story at their own pace, until they get there or say yes to catching up
+    if (IsBehind(pQuest))
+    {
+        spdlog::info("Remote quest {:X} is further in the story than here, stage: {}, status: {}", formId, aUpdate.Stage, aUpdate.Status);
+        if (aUpdate.Status != NotifyQuestUpdate::Stopped)
+            m_missingStages.push_back({formId, aUpdate.Stage});
         return;
     }
 

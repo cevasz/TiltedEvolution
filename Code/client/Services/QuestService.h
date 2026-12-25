@@ -34,8 +34,8 @@ struct TESQuest;
  * queues later ones behind them. Members apply every stage right away.
  *
  * Catching up: all of that only reaches those who are there. So players tell each other every stage they've reached when
- * they meet, and whoever is behind may run the missing ones, in order and one at a time. Only stories told in a fixed
- * order take part, see IsStoryQuest.
+ * they meet, and whoever is behind may run the missing ones, in order and one at a time. Until they do, or get there by
+ * themselves, updates to that story don't apply to them. Only stories told in a fixed order take part, see IsStoryQuest.
  */
 class QuestService final : public BSTEventSink<TESQuestStartStopEvent>,
                            BSTEventSink<TESQuestStageEvent>,
@@ -83,6 +83,9 @@ private:
     void OnPartyInfo(const NotifyPartyInfo&) noexcept;
     void OnStory(const NotifyStory&) noexcept;
     void RunCatchUp() noexcept;
+    // Whether a friend has reached later stages of the story the quest belongs to
+    [[nodiscard]] bool IsBehind(TESQuest* apQuest) const noexcept;
+    void ForgetMissingStages() noexcept;
     void HoldStage(TESQuest* apQuest, uint16_t aStage) noexcept;
     // The quest's held stages, while it has stages to apply or fragments to wait for. Drops the stages that can't be
     // applied anymore.

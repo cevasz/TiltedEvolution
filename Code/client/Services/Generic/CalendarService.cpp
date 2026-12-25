@@ -45,6 +45,10 @@ void CalendarService::OnTimeUpdate(const ServerTimeSettings& acMessage) noexcept
 {
     const bool wasLocked = s_gameClockLocked;
 
+    // Every server counts its ticks from its own start. Waiting for a new one to reach the last one's count stops the time.
+    if (!wasLocked)
+        m_lastTick = 0;
+
     // disable the game clock
     ToggleGameClock(false);
     m_onlineTime.m_timeModel.TimeScale = acMessage.timeModel.TimeScale;

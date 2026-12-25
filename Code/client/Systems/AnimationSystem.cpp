@@ -21,13 +21,43 @@
 #include <Forms/TESObjectCELL.h>
 #include <Forms/TESWorldSpace.h>
 
+// Players that slide around without moving a limb: tells which of the ways to get there it was
+static void ReportStuckActions(Actor* apActor, const RemoteAnimationComponent& acAnimationComponent, const uint64_t aTick) noexcept
+{
+    constexpr uint64_t cStuckTime = 1000;
+
+    static std::chrono::steady_clock::time_point s_nextReport{};
+    const auto& actions = acAnimationComponent.TimePoints;
+    const auto cNow = std::chrono::steady_clock::now();
+    if (actions.empty() || cNow < s_nextReport || !apActor->GetExtension()->IsRemotePlayer())
+        return;
+
+    const uint64_t cFrontTick = actions.front().Tick;
+    const bool cIsEarly = cFrontTick > aTick + cStuckTime;
+    // Replayed actions have no tick
+    const bool cIsLate = cFrontTick != 0 && cFrontTick + cStuckTime < aTick;
+    if (!cIsEarly && !cIsLate)
+        return;
+
+    s_nextReport = cNow + 5s;
+    spdlog::warn("Actions of player {:X} are stuck, waiting: {}, first: '{}' at {}, now: {}, to replay: {}, graph ready: {}", apActor->formID, actions.size(),
+        actions.front().EventName.c_str(), cFrontTick, aTick, acAnimationComponent.ReplayCount, apActor->animationGraphHolder.IsReady());
+}
+
 void AnimationSystem::Update(World& aWorld, Actor* apActor, RemoteAnimationComponent& aAnimationComponent, const uint64_t aTick) noexcept
 {
     auto& actions = aAnimationComponent.TimePoints;
 
-    const auto it = std::begin(actions);
-    if (it != std::end(actions) && it->Tick <= aTick)
+    ReportStuckActions(apActor, aAnimationComponent, aTick);
+
+    // Usually one per frame. More when frames take longer than the owner's, or the body would fall behind for good.
+    constexpr size_t cMaxActionsPerFrame = 8;
+    for (size_t i = 0; i < cMaxActionsPerFrame; ++i)
     {
+        const auto it = std::begin(actions);
+        if (it == std::end(actions) || it->Tick > aTick)
+            return;
+
         // Check if animation graph is ready before attempting to play animations
         if (!apActor->animationGraphHolder.IsReady())
         {
@@ -62,11 +92,18 @@ void AnimationSystem::Update(World& aWorld, Actor* apActor, RemoteAnimationCompo
         actionData.someFlag = ((first.Type & 0x4) != 0) ? 1 : 0;
 
         const auto result = ActorMediator::Get()->ForceAction(&actionData);
+        if (!result && !first.EventName.empty() && apActor->GetExtension()->IsRemotePlayer())
+            spdlog::info("Player {:X} couldn't play '{}', action: {:X}, idle: {:X}", apActor->formID, first.EventName.c_str(), actionId, first.IdleId);
 
-        if (aAnimationComponent.ReplayCount > 0)
+        const bool cIsReplay = aAnimationComponent.ReplayCount > 0;
+        if (cIsReplay)
             aAnimationComponent.ReplayCount--;
 
         actions.pop_front();
+
+        // Each of these builds on the state the last one left
+        if (cIsReplay)
+            return;
     }
 }
 
