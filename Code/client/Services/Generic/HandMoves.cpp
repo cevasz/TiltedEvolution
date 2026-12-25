@@ -232,7 +232,7 @@ bool Hook(BoneTree* apTree) noexcept
 
 BoneTree* GetTree(Actor* apActor) noexcept
 {
-    NiNode* pRoot = apActor->GetNiNode();
+    NiNode* pRoot = apActor->GetBody(false);
     if (!pRoot)
         return nullptr;
 

@@ -117,7 +117,7 @@ struct TESObjectREFR : TESForm
     virtual void sub_6C();
     virtual void sub_6D();
     virtual void sub_6E();
-    virtual void sub_6F();
+    virtual NiNode* GetBody(bool aIsFirstPerson); // GetNiNode gives players in first person their arms only
     virtual NiNode* GetNiNode();
     virtual void sub_71();
     virtual void sub_72();

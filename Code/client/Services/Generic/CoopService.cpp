@@ -804,7 +804,7 @@ void CoopService::RunDance() noexcept
     if (m_isDancing)
     {
         const glm::vec3 cPosition{pPlayer->position.x, pPlayer->position.y, pPlayer->position.z};
-        if (m_isDown || !CanDance(pPlayer) || glm::distance(cPosition, m_dancePosition) > cDanceDistance)
+        if (m_isDown || !CanDance(pPlayer) || pPlayer->actorState.IsMoving() || glm::distance(cPosition, m_dancePosition) > cDanceDistance)
             StopDancing();
     }
 
